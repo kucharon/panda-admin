@@ -126,6 +126,9 @@ table.grid tbody tr.row-error td{background:#fff1f0}
 .pagination .pager{margin-left:auto;display:flex;align-items:center;gap:6px}
 .page-btn{min-width:28px;height:28px;padding:0 6px;border:1px solid #e1e6ee;border-radius:3px;background:#fff;color:#5b6675;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .page-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.page-btn[data-act]{cursor:pointer}
+.page-btn[data-act]:hover{border-color:var(--accent);color:var(--accent-deep)}
+.page-btn.disabled{opacity:.45;cursor:not-allowed}
 .page-size{height:28px;width:96px;border:1px solid #e1e6ee;border-radius:3px;padding:0 6px;font-size:12px;color:#5b6675;background:#fff}
 .jump{display:flex;align-items:center;gap:6px}
 .jump input{width:46px;height:28px;text-align:center}
@@ -337,9 +340,48 @@ table.grid tbody tr.row-error td{background:#fff1f0}
 .acp-card{border:1px solid #e5e9ef;border-radius:10px;padding:10px;background:#fff}
 .acp-effect{margin-top:10px;padding:8px 10px;border:1px solid #e5e9ef;border-radius:8px;background:#fafcfe;font-size:12px;color:#4a5563}
 .acp-effect b{color:#0e7f7f}
+
+/* 开发旁注位于后台预览外 */
+.review-shell{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+.review-toolbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;background:#17263a;color:#d9e3ee;font-weight:600}
+.review-toggle{flex:none;border:1px solid #607387;border-radius:5px;background:#263b51;color:#fff;padding:4px 10px}
+.review-product{position:relative;min-width:0;min-height:0;overflow:hidden}
+.review-frame{position:relative;width:var(--review-width,100%);height:var(--review-height,100%);transform:scale(var(--review-scale,1));transform-origin:top left}
+.review-product #app{height:100%}
+.review-product .modal-overlay{position:absolute}
+.review-notes{width:clamp(200px,24vw,330px);min-height:0;overflow:auto;overscroll-behavior:contain;background:#eeefed;border-left:1px solid #d9dcd8;padding:20px 15px 20px 24px}
+.review-notes[hidden]{display:none}
+.review-shell:has(.review-notes[hidden]) :is(.review-nodes,.review-links){display:none}
+.review-notes h2{margin:0 0 15px;color:#363932;font-size:16px}
+.review-notes p{margin:0;color:#373323;line-height:1.65;overflow-wrap:anywhere}
+.review-note{margin:0 0 17px;padding:13px 14px;background:#ffefb7;border:1px solid #e7dba8;border-left-color:var(--note-color);border-radius:3px;box-shadow:0 2px 4px #40381721;scroll-margin-top:10px}
+.review-note:focus-visible{outline:1px dotted currentColor;outline-offset:3px}
+.review-note.active{outline:2px solid var(--note-color);outline-offset:1px}
+.review-note h3{margin:0 0 5px;color:#302c20;font-size:14px;line-height:1.45}
+.review-note h4{margin:10px 0 2px;font-size:13px;color:#423b28}
+.review-node{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent}
+.review-node::after{content:"";width:8px;height:8px;border:1.5px solid #fff;border-radius:50%;background:var(--note-color);box-shadow:0 0 0 1px var(--note-color)}
+.review-node.active::after{box-shadow:0 0 0 2px var(--note-color)}
+.review-notes .review-demo{font-size:12px;margin-top:14px}
+.review-links,.review-nodes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.review-links{z-index:90}
+.review-links path{fill:none;stroke:var(--note-color);stroke-width:1.15;opacity:.85;stroke-linejoin:round}
+.review-links path.active{stroke-width:2;opacity:1}
+.review-nodes{z-index:91}
+.review-nodes .review-node{position:absolute;pointer-events:auto;margin:0}
+.review-nodes .review-node[hidden]{display:none}
+@media(max-width:760px){
+  .review-notes{width:clamp(126px,29vw,200px);padding:9px}
+}
 </style>
 </head>
 <body>
+<div class="review-shell">
+  <div class="review-toolbar">
+    <span>开发评审</span>
+    <button type="button" class="review-toggle" id="reviewToggle" aria-expanded="true" aria-controls="reviewNotes">收起说明</button>
+  </div>
+  <div class="review-product"><div class="review-frame">
 <div id="app">
   <header class="topbar">
     <div class="brand">
@@ -367,6 +409,12 @@ table.grid tbody tr.row-error td{background:#fff1f0}
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
 <div class="modal-overlay hidden" id="modalOverlay"><div class="modal" id="modal"></div></div>
+
+  </div></div>
+  <aside class="review-notes" id="reviewNotes" aria-label="开发旁注" tabindex="0"></aside>
+  <svg class="review-links" id="reviewLinks" aria-hidden="true"></svg>
+  <div class="review-nodes" id="reviewNodes"></div>
+</div>
 
 <script>
 (function(){
@@ -589,6 +637,43 @@ let MIXES = [
 let mixSeed = 4;
 
 /* =========================================================
+   手动返款：字典与演示数据
+   ========================================================= */
+// 执行状态只有「待打款 / 返款成功 / 返款失败」；审核在「手退款审核」处理，不计入执行状态
+const MR_STATUS = [
+  { key: 'checked', label: '待打款', cls: 'tag-blue' },
+  { key: 'success', label: '返款成功', cls: 'tag-green' },
+  { key: 'failed', label: '返款失败', cls: 'tag-red' }
+];
+const MR_ORDER_TYPE = ['21天挑战赛', '36天挑战赛', '普通订单'];
+const MR_PAGE = 10;
+const MR_USERS = { '31820457': '李海华', '40218833': '陈思远', '50913322': '周敏' };
+// 演示用订单库：max = 可返上限，state = refunded 已退款 / inflight 有在途申请
+const MR_ORDER_POOL = {
+  '2026102915334801': { uid: '31820457', max: 39 },
+  '2026102915334802': { uid: '31820457', max: 49 },
+  '2026102915334803': { uid: '31820457', max: 25 },
+  '2026102814220933': { uid: '40218833', max: 20 },
+  '2026102718065432': { uid: '31820457', max: 69, state: 'refunded' },
+  '2026102309511277': { uid: '31820457', max: 58, state: 'inflight' }
+};
+let mrSeed = 19;
+let MR_DATA = [
+  { id: 'MR0018', orderNo: '2026102915334801', uid: '31820457', waterNo: '', amount: 39, alipayName: '李海华', alipayAccount: '138****6721', orderType: '普通订单', status: 'checked', submitter: '王琳', submitTime: '2026-11-02 15:41' },
+  { id: 'MR0018', orderNo: '2026102915334802', uid: '31820457', waterNo: '', amount: 49, alipayName: '李海华', alipayAccount: '138****6721', orderType: '普通订单', status: 'checked', submitter: '王琳', submitTime: '2026-11-02 15:41' },
+  { id: 'MR0017', orderNo: '2026102814220933', uid: '40218833', waterNo: '2026110100073412', amount: 20, alipayName: '陈思远', alipayAccount: '159****3388', orderType: '21天挑战赛', status: 'checked', submitter: '陈默', submitTime: '2026-11-01 14:35' },
+  { id: 'MR0016', orderNo: '2026102718065432', uid: '31820457', waterNo: '2026110100093121', amount: 69, alipayName: '李海华', alipayAccount: '138****6721', orderType: '普通订单', status: 'success', submitter: '王琳', submitTime: '2026-10-31 18:12' },
+  { id: 'MR0015', orderNo: '2026102611047788', uid: '50913322', waterNo: '2026103000218804', amount: 128, alipayName: '周敏', alipayAccount: '186****9012', orderType: '36天挑战赛', status: 'success', submitter: '陈默', submitTime: '2026-10-30 11:20' },
+  { id: 'MR0014', orderNo: '2026102517439022', uid: '31820457', waterNo: '', amount: 15.8, alipayName: '李海华', alipayAccount: '138****6721', orderType: '普通订单', status: 'failed', submitter: '王琳', submitTime: '2026-10-29 17:52' },
+  { id: 'MR0013', orderNo: '2026102410556677', uid: '40218833', waterNo: '2026102700155203', amount: 38, alipayName: '陈思远', alipayAccount: '159****3388', orderType: '普通订单', status: 'success', submitter: '陈默', submitTime: '2026-10-27 10:59' },
+  { id: 'MR0012', orderNo: '2026102319021145', uid: '31820457', waterNo: '', amount: 58, alipayName: '李海华', alipayAccount: '138****6721', orderType: '21天挑战赛', status: 'checked', submitter: '王琳', submitTime: '2026-10-26 19:05' },
+  { id: 'MR0011', orderNo: '2026102216114422', uid: '50913322', waterNo: '2026102500090771', amount: 199, alipayName: '周敏', alipayAccount: '186****9012', orderType: '36天挑战赛', status: 'success', submitter: '陈默', submitTime: '2026-10-25 16:20' },
+  { id: 'MR0010', orderNo: '2026102112338899', uid: '31820457', waterNo: '2026102400225518', amount: 29.9, alipayName: '李海华', alipayAccount: '138****6721', orderType: '普通订单', status: 'success', submitter: '王琳', submitTime: '2026-10-24 12:41' },
+  { id: 'MR0009', orderNo: '2026102015442233', uid: '40218833', waterNo: '2026102300041129', amount: 9.9, alipayName: '陈思远', alipayAccount: '159****3388', orderType: '普通订单', status: 'success', submitter: '陈默', submitTime: '2026-10-23 15:50' },
+  { id: 'MR0008', orderNo: '2026101910226677', uid: '50913322', waterNo: '', amount: 49, alipayName: '周敏', alipayAccount: '186****9012', orderType: '普通订单', status: 'failed', submitter: '王琳', submitTime: '2026-10-22 10:28' }
+];
+
+/* =========================================================
    全局状态
    ========================================================= */
 const UI = {
@@ -599,6 +684,7 @@ const UI = {
   sidebarOpen: true,
   filter: { name: '', kind: '', legacyType: '', status: '' },
   rankPreview: { tab: 'home', page: 0 },
+  mr: { page: 1, filter: { orderNo: '', uid: '', status: '' } },
   modal: null
 };
 
@@ -616,6 +702,8 @@ const ICONS = {
   moon: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15.5 12.5A6 6 0 0 1 7.5 4.5a6 6 0 1 0 8 8z"/></svg>',
   quote: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 6.5c-2 .4-3.3 2-3.3 4.1 0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.1 0-1.2-.8-2-2-2-.2 0-.5 0-.7.1.2-1 1-1.8 2-2.1z"/><path d="M15.3 6.5c-2 .4-3.3 2-3.3 4.1 0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.1 0-1.2-.8-2-2-2-.2 0-.5 0-.7.1.2-1 1-1.8 2-2.1z"/></svg>',
   order: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4" y="3" width="12" height="14" rx="1"/><path d="M7 7h6M7 10h6M7 13h4"/></svg>',
+  refund: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.4a6.6 6.6 0 1 0 6.6 6.6"/><path d="M7.6 1.9 10.2 3.5 8.5 5.9"/></svg>',
+  payment: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.8 3.6 10 8.4l4.2-4.8"/><path d="M10 8.4v8.2"/><path d="M6.2 10.8h7.6"/><path d="M6.2 13.4h7.6"/></svg>',
   megaphone: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5v3h2.2l5.8 3.2V5.3L5.7 8.5H3.5z"/><path d="M12.5 7.6a2.4 2.4 0 0 1 0 4.8"/><path d="M6 11.8v3.4"/></svg>',
   chart: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 16.5h14"/><path d="M5.5 16V10M10 16V5.5M14.5 16v-3.5"/></svg>',
   gear: '<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.5 1.5M13.5 13.5L15 15M15 5l-1.5 1.5M6.5 13.5L5 15"/></svg>',
@@ -635,7 +723,14 @@ const SIDE_MENU = [
     { key: 'dream', label: '解梦配置', icon: 'moon' },
     { key: 'quote', label: '每日寄语', icon: 'quote' }
   ]},
-  { key: 'orders', label: '订单管理', icon: 'order' },
+  { key: 'orders', label: '订单管理', icon: 'order', open: true, children: [
+    { key: 'orderQuery', label: '订单查询', icon: 'order' },
+    { key: 'orderRefund', label: '退款查询', icon: 'refund' },
+    { key: 'orderRefundAudit', label: '退款审核', icon: 'doc' },
+    { key: 'orderManualAudit', label: '手退款审核', icon: 'refund' },
+    { key: 'orderManualRefund', label: '手动返款', icon: 'payment' },
+    { key: 'orderUnpaid', label: '下单未成单用户列表', icon: 'user' }
+  ] },
   { key: 'ops', label: '运营配置', icon: 'megaphone' },
   { key: 'stats', label: '数据统计', icon: 'chart' },
   { key: 'site', label: '站内功能配置', icon: 'gear' },
@@ -650,7 +745,13 @@ const PAGES = {
   search: { tab: '搜索发现配置', crumb: ['主页', '内容配置管理', '课程配置', '搜索发现配置'] },
   article: { tab: '文章配置', crumb: ['主页', '内容配置管理', '文章配置'], placeholder: '文章配置' },
   dream: { tab: '解梦配置', crumb: ['主页', '内容配置管理', '解梦配置'], placeholder: '解梦配置' },
-  quote: { tab: '每日寄语', crumb: ['主页', '内容配置管理', '每日寄语'], placeholder: '每日寄语' }
+  quote: { tab: '每日寄语', crumb: ['主页', '内容配置管理', '每日寄语'], placeholder: '每日寄语' },
+  orderQuery: { tab: '订单查询', crumb: ['主页', '订单管理', '订单查询'], placeholder: '订单查询', note: '订单管理下仅补齐菜单与页签名称，页面功能不在本次原型范围。订单查询沿用现网能力。' },
+  orderRefund: { tab: '退款查询', crumb: ['主页', '订单管理', '退款查询'], placeholder: '退款查询', note: '沿用现网退款查询。手动返款拆出独立入口后，本页订单行不再保留「手动退款」按钮。' },
+  orderRefundAudit: { tab: '退款审核', crumb: ['主页', '订单管理', '退款审核'], placeholder: '退款审核', note: '沿用现网退款审核流程，本期不修改。' },
+  orderManualAudit: { tab: '手退款审核', crumb: ['主页', '订单管理', '手退款审核'], placeholder: '手退款审核', note: '沿用现网手退款审核与支付宝打款流程；手动返款提交后的申请进入本页。' },
+  orderManualRefund: { tab: '手动返款', crumb: ['主页', '订单管理', '手动返款'] },
+  orderUnpaid: { tab: '下单未成单用户列表', crumb: ['主页', '订单管理', '下单未成单用户列表'], placeholder: '下单未成单用户列表', note: '沿用现网列表，本期不修改。' }
 };
 
 function renderSidebar() {
@@ -721,16 +822,19 @@ function renderPage() {
   else if (key === 'mix') slot.innerHTML = mixPageHTML();
   else if (key === 'rank') slot.innerHTML = rankPageHTML();
   else if (key === 'search') slot.innerHTML = searchPageHTML();
-  else slot.innerHTML = placeholderHTML(PAGES[key].placeholder);
+  else if (key === 'orderManualRefund') slot.innerHTML = manualRefundPageHTML();
+  else slot.innerHTML = placeholderHTML(PAGES[key].placeholder, PAGES[key].note);
   slot.scrollTop = 0;
   if (key === 'content') { if (UI.chapterId) bindChapterPage(); else if (UI.featuredAudioId) bindFeaturedAudioPage(); else bindContentPage(); }
   if (key === 'mix') bindMixPage();
   if (key === 'rank') bindRankPage();
   if (key === 'search') bindSearchPage();
+  if (key === 'orderManualRefund') bindManualRefundPage();
+  renderReviewNotes();
 }
-function placeholderHTML(name) {
+function placeholderHTML(name, note) {
   return '<div class="page"><div class="placeholder"><div class="ph-icon">⧉</div><h3>' + esc(name) + '</h3>' +
-    '<p>该页面不在本次原型范围；本次原型覆盖：内容配置、榜单配置、搜索发现配置、页面素材配置。</p></div></div>';
+    '<p>' + esc(note || '该页面不在本次原型范围；本次原型覆盖：内容配置、榜单配置、搜索发现配置、页面素材配置。') + '</p></div></div>';
 }
 
 /* =========================================================
@@ -909,11 +1013,17 @@ function openModal(opts) {
     (opts.footer ? '<div class="modal-foot">' + opts.footer + '</div>' : '');
   $('#modalOverlay').classList.remove('hidden');
   if (opts.onMount) opts.onMount();
+  renderReviewNotes();
 }
 function closeModal() {
   UI.modal = null;
   $('#modalOverlay').classList.add('hidden');
   $('#modal').innerHTML = '';
+  renderReviewNotes();
+}
+function tryCloseModal() {
+  if (UI.modal && UI.modal.dirty && !window.confirm('关闭后已填写内容将不保存，是否关闭？')) return;
+  closeModal();
 }
 
 /* =========================================================
@@ -1858,7 +1968,10 @@ function mixPageHTML() {
 }
 function bindMixPage() {}
 function refreshMixPage() {
-  const tb = $('#mixTbody'); if (tb) tb.innerHTML = mixRowsHTML();
+  const tb = $('#mixTbody');
+  if (!tb) return;
+  tb.innerHTML = mixRowsHTML();
+  if (!UI.modal) renderReviewNotes();
 }
 function openMixModal(id) {
   const isEdit = id != null;
@@ -1993,6 +2106,303 @@ function confirmDeleteMix(id) {
 }
 
 /* =========================================================
+   手动返款：列表页
+   ========================================================= */
+function mrFiltered() {
+  const f = UI.mr.filter;
+  return MR_DATA.filter(function (r) {
+    if (f.orderNo && r.orderNo !== f.orderNo) return false;
+    if (f.uid && r.uid !== f.uid) return false;
+    if (f.status && r.status !== f.status) return false;
+    return true;
+  }).sort(function (a, b) {
+    if (a.submitTime !== b.submitTime) return a.submitTime < b.submitTime ? 1 : -1;
+    if (a.id !== b.id) return a.id < b.id ? 1 : -1;
+    return 0;
+  });
+}
+function readMrFilter() {
+  UI.mr.filter = {
+    orderNo: String(($('#mr-f-order') || {}).value || '').trim(),
+    uid: String(($('#mr-f-uid') || {}).value || '').trim(),
+    status: ($('#mr-f-status') || {}).value || ''
+  };
+}
+function mrRowHTML(r) {
+  const st = MR_STATUS.find(function (s) { return s.key === r.status; }) || MR_STATUS[0];
+  return '<tr>' +
+    '<td><span class="mono">' + esc(r.id) + '</span></td>' +
+    '<td><span class="mono" title="' + esc(r.orderNo) + '">' + esc(r.orderNo) + '</span></td>' +
+    '<td>' + esc(r.uid) + '</td>' +
+    '<td>' + (r.waterNo ? '<span class="mono">' + esc(r.waterNo) + '</span>' : '<span class="muted">—</span>') + '</td>' +
+    '<td style="text-align:right"><b>¥' + Number(r.amount).toFixed(2) + '</b></td>' +
+    '<td>' + esc(r.alipayName) + '</td>' +
+    '<td><span class="mono">' + esc(r.alipayAccount) + '</span></td>' +
+    '<td>' + esc(r.orderType) + '</td>' +
+    '<td><span class="tag ' + st.cls + '">' + st.label + '</span></td>' +
+    '<td>' + esc(r.submitter) + '</td>' +
+    '<td class="nowrap">' + esc(r.submitTime) + '</td></tr>';
+}
+function mrPagerHTML(page, pages) {
+  let h = '<span class="page-btn' + (page <= 1 ? ' disabled' : '') + '"' + (page <= 1 ? '' : ' data-act="mr-page" data-p="' + (page - 1) + '"') + '>‹</span>';
+  for (let i = 1; i <= pages; i++) {
+    h += i === page
+      ? '<span class="page-btn active">' + i + '</span>'
+      : '<span class="page-btn" data-act="mr-page" data-p="' + i + '">' + i + '</span>';
+  }
+  h += '<span class="page-btn' + (page >= pages ? ' disabled' : '') + '"' + (page >= pages ? '' : ' data-act="mr-page" data-p="' + (page + 1) + '"') + '>›</span>';
+  return h;
+}
+function manualRefundPageHTML() {
+  const f = UI.mr.filter;
+  const opt = function (v, label, cur) { return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + label + '</option>'; };
+  const all = mrFiltered();
+  const total = all.length;
+  const pages = Math.max(1, Math.ceil(total / MR_PAGE));
+  const page = Math.min(Math.max(1, UI.mr.page), pages);
+  const rows = all.slice((page - 1) * MR_PAGE, page * MR_PAGE);
+  return '<div class="page">' +
+    '<div class="query-card">' +
+      '<div class="qf" style="width:220px"><input type="text" id="mr-f-order" placeholder="订单号（精确匹配）" value="' + esc(f.orderNo) + '"></div>' +
+      '<div class="qf" style="width:160px"><input type="text" id="mr-f-uid" placeholder="用户 ID" value="' + esc(f.uid) + '"></div>' +
+      '<div class="qf" style="width:180px"><select id="mr-f-status">' + opt('', '执行状态：全部', f.status) +
+        MR_STATUS.map(function (s) { return opt(s.key, s.label, f.status); }).join('') + '</select></div>' +
+      '<div class="q-actions">' +
+        '<button class="btn primary" data-act="mr-search">查询</button>' +
+        '<button class="btn" data-act="mr-reset">重置</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><div class="card-head"><div class="card-title"><span class="bar"></span>手动返款 <span class="card-sub">共 <b>' + total + '</b> 条 · 按每笔返款订单展示一行，金额为该笔订单本次返款额</span></div>' +
+      '<div class="head-actions"><button class="btn primary" data-act="mr-add">＋ 新增手动返款</button></div></div>' +
+      '<div class="table-wrap"><table class="grid" style="min-width:1094px"><colgroup>' +
+        '<col style="width:80px"><col style="width:160px"><col style="width:76px"><col style="width:126px"><col style="width:86px">' +
+        '<col style="width:96px"><col style="width:100px"><col style="width:84px"><col style="width:96px"><col style="width:68px"><col style="width:122px">' +
+      '</colgroup><thead><tr>' +
+        '<th>记录编号</th><th>订单号</th><th>用户 ID</th><th>退款水单号</th><th style="text-align:right">返款金额</th>' +
+        '<th>支付宝用户名</th><th>支付宝账号</th><th>订单类型</th><th>执行状态</th><th>提交人</th><th>提交时间</th>' +
+      '</tr></thead><tbody>' +
+        (rows.length ? rows.map(mrRowHTML).join('') : '<tr><td colspan="11"><div class="empty-tip">暂无返款记录</div></td></tr>') +
+      '</tbody></table></div>' +
+      '<div class="pagination"><span>共 <b>' + total + '</b> 条</span><div class="pager">' + mrPagerHTML(page, pages) + '</div></div>' +
+      '<div class="card-foot-note">列表不提供打款、批量重试、删除记录；执行状态为真实处理结果，提交成功只代表申请已受理并进入「手退款审核」，不代表已打款。</div>' +
+    '</div></div>';
+}
+function bindManualRefundPage() {
+  ['mr-f-order', 'mr-f-uid'].forEach(function (id) {
+    const el = $('#' + id);
+    if (!el) return;
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      readMrFilter(); UI.mr.page = 1; renderPage();
+    });
+  });
+}
+
+/* =========================================================
+   手动返款：新增申请
+   ========================================================= */
+function maskAccount(v) {
+  const s = String(v || '');
+  if (/^1\d{10}$/.test(s)) return s.slice(0, 3) + '****' + s.slice(7);
+  if (s.length > 6) return s.slice(0, 3) + '****' + s.slice(-3);
+  return s;
+}
+function mrOrderRowsHTML() {
+  const rows = (UI.modal && UI.modal.rows) || [];
+  const errs = (UI.modal && UI.modal.rowErrors) || [];
+  return '<div class="series-wrap"><table class="series-table" style="min-width:640px"><colgroup>' +
+    '<col style="width:44px"><col style="width:220px"><col style="width:132px"><col style="width:150px"><col style="width:56px">' +
+    '</colgroup><thead><tr><th class="col-center">序号</th><th>订单号</th><th>返款金额（元）</th><th>订单类型</th><th class="col-center">操作</th></tr></thead><tbody>' +
+    rows.map(function (r, i) {
+      return '<tr data-mr-row="' + i + '" class="' + (errs[i] ? 'row-error' : '') + '">' +
+        '<td class="col-center">' + (i + 1) + '</td>' +
+        '<td><input type="text" data-mr-k="orderNo" data-mr-i="' + i + '" value="' + esc(r.orderNo) + '" placeholder="输入订单号">' +
+          (errs[i] ? '<span class="rank-err">' + esc(errs[i]) + '</span>' : '') + '</td>' +
+        '<td><input type="text" data-mr-k="amount" data-mr-i="' + i + '" value="' + esc(r.amount) + '" placeholder="0.00"></td>' +
+        '<td><select data-mr-k="orderType" data-mr-i="' + i + '">' + MR_ORDER_TYPE.map(function (c) {
+          return '<option value="' + c + '"' + (r.orderType === c ? ' selected' : '') + '>' + c + '</option>';
+        }).join('') + '</select></td>' +
+        '<td class="col-center"><button class="icon-btn" data-act="mr-order-del" data-i="' + i + '"' +
+          (rows.length <= 1 ? ' disabled title="至少保留一行"' : '') + '>×</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function mrTotals() {
+  const rows = (UI.modal && UI.modal.rows) || [];
+  let sum = 0, bad = 0;
+  rows.forEach(function (r) {
+    const v = String(r.amount || '').trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(v) || Number(v) <= 0) { bad++; return; }
+    sum += Number(v);
+  });
+  return { n: rows.length, sum: sum, bad: bad };
+}
+function updateMrSummary() {
+  const el = $('#mr-summary');
+  if (!el) return;
+  const t = mrTotals();
+  el.innerHTML = t.bad
+    ? '共 ' + t.n + ' 笔订单 · <span style="color:var(--red)">' + t.bad + ' 笔金额未填或非法</span>'
+    : '共 ' + t.n + ' 笔订单，合计返款 <b>¥' + t.sum.toFixed(2) + '</b>';
+}
+function renderMrRows() {
+  if (!UI.modal) return;
+  const box = $('#mr-order-list');
+  if (box) box.innerHTML = mrOrderRowsHTML();
+  updateMrSummary();
+}
+function openManualRefundModal() {
+  openModal({
+    title: '新增手动返款',
+    ctx: { type: 'manualRefund', rows: [{ orderNo: '', amount: '', orderType: '普通订单' }], rowErrors: [], dirty: false },
+    body: '<div class="branch-tip" style="margin:16px 0 2px"><b>规则</b><span>一次申请只填一个用户 ID 和一组支付宝收款信息，多笔订单共用；不同用户或不同收款账号请分开提交。</span></div>' +
+      '<div class="fgrid" style="padding-top:12px">' +
+        '<div class="fitem" data-field="uid"><div class="label"><span class="req">*</span>用户 ID</div>' +
+          '<input type="text" id="mr-uid" placeholder="填写本次返款对象的 UID"><div class="hint">演示可用：31820457 / 40218833 / 50913322</div><div class="err-msg">请输入用户 ID</div></div>' +
+        '<div class="fitem" data-field="alipayName"><div class="label"><span class="req">*</span>支付宝用户名</div>' +
+          '<input type="text" id="mr-name" placeholder="收款人姓名"><div class="err-msg">请输入支付宝用户名</div></div>' +
+        '<div class="fitem" data-field="alipayAccount"><div class="label"><span class="req">*</span>支付宝账号</div>' +
+          '<input type="text" id="mr-acc" placeholder="手机号或邮箱"><div class="hint">不要求与 APP 注册手机号相同</div><div class="err-msg">请输入支付宝账号</div></div>' +
+        '<div class="fitem" data-field="channel"><div class="label">返款渠道</div>' +
+          '<div style="height:32px;display:flex;align-items:center;gap:8px"><span class="tag tag-teal">支付宝</span><span class="muted" style="font-size:11.5px">固定渠道，无需选择</span></div></div>' +
+      '</div>' +
+      '<div class="form-section" style="margin-top:8px"><div class="section-head"><span class="sec-bar"></span>返款订单<span class="sec-tip">至少 1 笔，可继续添加；单次不设行数上限</span></div>' +
+        '<div class="fitem full" data-field="mrOrders"><div id="mr-order-list"></div>' +
+          '<div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+            '<button class="btn sm primary" data-act="mr-order-add">＋ 添加订单</button>' +
+            '<span class="muted" style="font-size:11.5px" id="mr-summary"></span></div>' +
+          '<div class="hint">演示订单：2026102915334801（可返 ¥39.00）、2026102915334802（可返 ¥49.00）、2026102814220933（他人订单，会报错）、2026102718065432（已退款，会拦截）</div>' +
+          '<div class="err-msg">请检查标红订单行</div></div>' +
+      '</div>',
+    footer: '<button class="btn" data-act="mr-cancel">取消</button><button class="btn primary" data-act="mr-submit">确认提交</button>',
+    onMount: bindMrForm
+  });
+}
+function bindMrForm() {
+  renderMrRows();
+  const root = $('#modal');
+  if (!root) return;
+  const onEdit = function (e) {
+    const t = e.target;
+    if (!t || (t.dataset.mrK == null && String(t.id || '').indexOf('mr-') !== 0)) return;
+    if (!UI.modal) return;
+    UI.modal.dirty = true;
+    if (t.dataset.mrK == null) return;
+    const i = parseInt(t.dataset.mrI, 10);
+    if (!UI.modal.rows[i]) return;
+    UI.modal.rows[i][t.dataset.mrK] = t.value;
+    UI.modal.rowErrors = [];
+    $$('.rank-err', root).forEach(function (n) { n.remove(); });
+    $$('tr.row-error', root).forEach(function (n) { n.classList.remove('row-error'); });
+    updateMrSummary();
+  };
+  root.addEventListener('input', onEdit);
+  root.addEventListener('change', onEdit);
+}
+function addMrOrder() {
+  if (!UI.modal) return;
+  UI.modal.rows.push({ orderNo: '', amount: '', orderType: '普通订单' });
+  UI.modal.rowErrors = [];
+  UI.modal.dirty = true;
+  renderMrRows();
+  const idx = UI.modal.rows.length - 1;
+  setTimeout(function () {
+    const row = $('#modal [data-mr-row="' + idx + '"]');
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    const inp = $('#modal [data-mr-i="' + idx + '"][data-mr-k="orderNo"]');
+    if (inp) inp.focus();
+  }, 0);
+}
+function delMrOrder(i) {
+  if (!UI.modal || UI.modal.rows.length <= 1) return;
+  UI.modal.rows.splice(i, 1);
+  UI.modal.rowErrors = [];
+  UI.modal.dirty = true;
+  renderMrRows();
+}
+function mrRowError(r, uid, idx) {
+  const no = String(r.orderNo || '').trim();
+  const amt = String(r.amount || '').trim();
+  if (!no) return '请输入订单号';
+  const pool = MR_ORDER_POOL[no];
+  if (!pool) return '第 ' + (idx + 1) + ' 行订单不存在';
+  if (pool.uid !== uid) return '第 ' + (idx + 1) + ' 行订单不属于当前用户';
+  if (pool.state === 'refunded') return '第 ' + (idx + 1) + ' 行订单已退款';
+  if (pool.state === 'inflight') return '第 ' + (idx + 1) + ' 行订单已有在途申请';
+  if (!amt) return '请输入返款金额';
+  if (!/^\d+(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0) return '金额需大于 0 且最多两位小数';
+  if (Number(amt) > pool.max) return '超出可返金额 ¥' + pool.max.toFixed(2);
+  return '';
+}
+function mrShowErr(field, msg) {
+  const box = $('[data-field="' + field + '"]');
+  if (box) {
+    box.classList.add('has-error');
+    const e = box.querySelector('.err-msg');
+    if (e) e.textContent = msg;
+  }
+  toast(msg, 'error');
+}
+function clearMrErrors() {
+  $$('#modal .fitem.has-error').forEach(function (n) { n.classList.remove('has-error'); });
+  $$('#modal .rank-err').forEach(function (n) { n.remove(); });
+  $$('#modal tr.row-error').forEach(function (n) { n.classList.remove('row-error'); });
+}
+function saveManualRefund() {
+  if (!UI.modal) return;
+  clearMrErrors();
+  const uid = String(($('#mr-uid') || {}).value || '').trim();
+  const name = String(($('#mr-name') || {}).value || '').trim();
+  const acc = String(($('#mr-acc') || {}).value || '').trim();
+  const rows = UI.modal.rows || [];
+  UI.modal.rowErrors = [];
+  if (!uid) return mrShowErr('uid', '请输入用户 ID');
+  if (!MR_USERS[uid]) return mrShowErr('uid', '用户不存在');
+  if (!name) return mrShowErr('alipayName', '请输入支付宝用户名');
+  if (!acc) return mrShowErr('alipayAccount', '请输入支付宝账号');
+  const errs = rows.map(function (r, i) { return mrRowError(r, uid, i); });
+  const seen = {};
+  rows.forEach(function (r, i) {
+    const no = String(r.orderNo || '').trim();
+    if (errs[i]) return;
+    if (seen[no]) errs[i] = '与第 ' + seen[no] + ' 行订单重复';
+    else seen[no] = i + 1;
+  });
+  if (errs.some(Boolean)) {
+    UI.modal.rowErrors = errs;
+    renderMrRows();
+    const bad = $('#modal tr.row-error');
+    if (bad && bad.scrollIntoView) bad.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return mrShowErr('mrOrders', '存在无效订单，整单不会提交');
+  }
+  const btn = $('[data-act="mr-submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  setTimeout(function () {
+    if (!UI.modal) return;
+    const id = 'MR' + String(mrSeed++).padStart(4, '0');
+    rows.forEach(function (r) {
+      MR_DATA.push({
+        id: id,
+        orderNo: String(r.orderNo).trim(),
+        uid: uid,
+        waterNo: '',
+        amount: Number(String(r.amount).trim()),
+        alipayName: name,
+        alipayAccount: maskAccount(acc),
+        orderType: r.orderType || '无',
+        status: 'checked',
+        submitter: '王琳',
+        submitTime: NOW
+      });
+    });
+    closeModal();
+    UI.mr.filter = { orderNo: '', uid: '', status: '' };
+    UI.mr.page = 1;
+    if (UI.active === 'orderManualRefund') renderPage(); else navigate('orderManualRefund');
+    toast('提交成功，已进入「手退款审核」；当前为待打款，不代表已打款');
+  }, 320);
+}
+
+/* =========================================================
    全局事件
    ========================================================= */
 function readFilterInputs() {
@@ -2017,7 +2427,7 @@ function copyContent(id) {
 
 document.addEventListener('click', function (e) {
   const closeBtn = e.target.closest('[data-act="modal-close"]');
-  if (closeBtn) { closeModal(); return; }
+  if (closeBtn) { tryCloseModal(); return; }
   const nav = e.target.closest('[data-nav]');
   if (nav) { navigate(nav.dataset.nav); return; }
   const subgroup = e.target.closest('[data-subgroup]');
@@ -2052,6 +2462,14 @@ document.addEventListener('click', function (e) {
   const act = el.dataset.act;
   const id = el.dataset.id != null ? (isNaN(parseInt(el.dataset.id, 10)) ? el.dataset.id : parseInt(el.dataset.id, 10)) : null;
   switch (act) {
+    case 'mr-search': readMrFilter(); UI.mr.page = 1; renderPage(); toast('筛选完成，共 ' + mrFiltered().length + ' 条', 'info'); break;
+    case 'mr-reset': UI.mr.filter = { orderNo: '', uid: '', status: '' }; UI.mr.page = 1; renderPage(); toast('筛选条件已重置', 'info'); break;
+    case 'mr-page': UI.mr.page = parseInt(el.dataset.p, 10) || 1; renderPage(); break;
+    case 'mr-add': openManualRefundModal(); break;
+    case 'mr-order-add': addMrOrder(); break;
+    case 'mr-order-del': delMrOrder(parseInt(el.dataset.i, 10)); break;
+    case 'mr-submit': saveManualRefund(); break;
+    case 'mr-cancel': tryCloseModal(); break;
     case 'content-search': readFilterInputs(); refreshContentTable(); toast('筛选完成，共 ' + filterContent().length + ' 条', 'info'); break;
     case 'content-reset': UI.filter = { name: '', kind: '', legacyType: '', status: '' }; UI.chapterId = null; UI.featuredAudioId = null; navigate('content'); toast('筛选条件已重置', 'info'); break;
     case 'content-add': contentAddMode(); break;
@@ -2211,6 +2629,374 @@ document.addEventListener('keydown', function (e) {
 });
 $('#modalOverlay').addEventListener('click', function (e) {
   if (e.target === $('#modalOverlay')) closeModal();
+});
+
+/* =========================================================
+   开发旁注：读取现有页面与弹窗状态
+   ========================================================= */
+const reviewNotes = {
+  content: [
+    ['列表筛选', '按课程名称、课程分类、课程类型和状态筛选。点「复制」会立即在列表里新增副本，系统分配新 ID，并在名称后加「（副本）」。'],
+    ['「查看」的去向', '系列课进入小课列表，精选白噪音进入引用音频列表，其余内容打开只读详情。两种子页面都从内容列表进入。']
+  ],
+  contentView: [
+    ['只读详情', '这里可查看对应内容类型的字段与素材预览。请回列表通过「编辑」修改内容。']
+  ],
+  contentEdit: [
+    ['保存与校验', '名称需 2–30 字符。有细分分类的类型需选择小分类。保存未通过时表单保留，定位到首个标红项。']
+  ],
+  single: [
+    ['普通单课', '保存要求音视频地址与主功效。课程类型决定细分分类和可配置的精选资源位。']
+  ],
+  white: [
+    ['普通白噪音', '保存要求音视频地址、图标、主功效和 #RRGGBB 格式色值。']
+  ],
+  series: [
+    ['系列课头部', '此表单保存系列课的基础资料。保存后从列表点「查看」，进入小课配置。'],
+    ['待确认 · 头部保存校验', 'V1.8.2 规划资料要求系列课素材齐备。当前原型的头部保存没有拦截缺少系列课封面或介绍页背景的情况，需确认交付校验。']
+  ],
+  featuredForm: [
+    ['精选白噪音', '课程类型为白噪音且「是否精选」选是时，使用精选白噪音表单，保存需上传白噪音封面。保存后从列表点「查看」配置引用音频。']
+  ],
+  chapters: [
+    ['小课管理', '从系列课的「查看」进入。列表按排序值升序显示。添加或编辑单条小课后回到列表，原型里点删除会直接移除该条。'],
+    ['待确认 · 删除与联动', '已上线小课被删除后，客户端缓存和历史播放记录如何处理？是否需要二次确认？']
+  ],
+  chapterEdit: [
+    ['小课保存', '小课名称、音视频地址、1:1 音频卡片封面、上线时间均需填写。校验失败时留在表单，修改后可重新保存。']
+  ],
+  featured: [
+    ['引用规则', '按 ID 引用 2–7 条已启用的普通白噪音单曲。同一音频只能引用一次，精选白噪音和系列课不能作为引用项。'],
+    ['编辑与保存', '支持上下移动和移除。原型中的添加、排序、移除会直接改本次会话里的引用列表，「保存」会整体验证条数和引用资格。'],
+    ['待确认 · 提交时机', '正式实现中，离开前是否要提示未保存？引用音频后续禁用时，客户端如何处理这组精选？']
+  ],
+  featuredAdd: [
+    ['输入音频 ID', '命中内容时带出名称、时长。保存时校验存在、已启用、普通白噪音单曲且未重复；达到 7 条时无法再添加。']
+  ],
+  mix: [
+    ['混音组成', '一组混音包含封面、功效和 2–7 条不同的普通白噪音单曲。列表按保存的引用顺序展示组成。'],
+    ['待确认 · 引用下架', '某条被引用的音频后续禁用时，混音应重新校验、部分播放，还是整体下架？']
+  ],
+  mixEdit: [
+    ['保存校验', '需上传 1:1 封面并选择功效。输入音频 ID 后带出资料，支持调整引用顺序。保存时校验 2–7 条、已启用、普通白噪音单曲且不重复。'],
+    ['取消或保存', '在弹窗内编辑引用列表。取消放弃本次编辑，保存通过才更新混音列表。']
+  ],
+  mixDelete: [
+    ['删除确认', '取消保留该组混音。确认只移除混音记录，组成它的音频仍留在内容列表。']
+  ],
+  rank: [
+    ['榜单位置', '可配置 TOP1–TOP10。输入存在且启用的内容 ID，同一 ID 只能出现一次。已配置位置必填副标题，最多 10 字。'],
+    ['预览与保存', '右侧手机预览跟随当前编辑内容。保存失败会标红相应位置。保存允许留空，原型提示空位按内容排序兜底。'],
+    ['待确认 · 空位兜底', '自动补入的内容需满足哪些资格？排序相同时如何取舍，是否会跳过已经手动配置的内容？']
+  ],
+  search: [
+    ['标签与搜索', '启用的词条进入原型预览，数字排序越小越靠前。后缀只用于展示，点标签时以搜索词本身发起搜索；原型用提示演示。'],
+    ['启用与删除', '列表切换启禁用或删除后会立即更新本地列表和预览。'],
+    ['待确认 · 预览与规划差异', 'V1.8.2 规划按启用和生效时间筛选，同排序时最近更新优先。当前预览只按启用和排序绘制。列表启用操作也没有复用表单的 6 条上限校验。']
+  ],
+  searchEdit: [
+    ['词条保存', '搜索词需 2–10 字、去除首尾空白后唯一，并通过原型的违规词表校验。以启用状态保存时，最多保留 6 个启用词。'],
+    ['生效时间', '表单约定开始留空为立即、结束留空为长期。同时填写时，结束须晚于开始。原型预览尚未按这段时间筛选。']
+  ],
+  orderManualRefund: [
+    ['独立入口', '手动返款从「退款查询」订单行拆出，与「退款查询」「退款审核」「手退款审核」同级；本页只负责申请录入与查询，审核和打款仍在「手退款审核」。'],
+    ['列表口径', '按每笔返款订单展示一行，金额是该笔订单的本次返款金额，不是整次申请的合计。提交成功只到「待打款」，不等于已打款。'],
+    ['筛选与分页', '订单号、用户 ID 精确匹配，多个条件为且关系；查询后回到第 1 页。列表不提供打款、批量重试、删除记录。'],
+    ['枚举口径', '执行状态取「待打款 / 返款成功 / 返款失败」，没有待审核；订单类型取「21天挑战赛 / 36天挑战赛 / 普通订单」。执行状态是否还有其它取值，评审时请研发确认。']
+  ],
+  manualRefundForm: [
+    ['一个用户一组收款信息', '同次申请内所有订单归属同一个 UID，并共用这一组支付宝收款信息；不同收款账号请分开提交。'],
+    ['多订单录入', '可连续添加、单行删除，至少保留一行；合计实时计算，存在空行或非法金额时不允许提交。'],
+    ['校验', '订单必须存在、归属当前 UID、未退款且无在途申请；同次申请内订单号去空格后不可重复；任一行失败整单不提交。'],
+    ['提交结果', '按钮置灰防重复提交；成功只提示已进入「手退款审核」，状态为待打款。关闭弹窗时若已填写内容会二次确认。']
+  ],
+  placeholder: [
+    ['占位页面', '本页仅演示菜单和页签，暂无配置流程。']
+  ]
+};
+
+function reviewContext() {
+  const page = UI.active;
+  const modal = UI.modal;
+  if (modal?.type === 'content') {
+    if (modal.mode === 'view') return ['contentView'];
+    const selected = name => $(`#modal input[name="${name}"]:checked`)?.value;
+    const white = selected('m-legacy-type') === '白噪音';
+    const branch = white && selected('m-featured') === '是' ? 'featuredForm'
+      : selected('m-kind') === '系列课' ? 'series' : white ? 'white' : 'single';
+    return [branch, 'contentEdit'];
+  }
+  if (modal?.type === 'chapter') return ['chapterEdit'];
+  if (modal?.type === 'mix') return ['mixEdit'];
+  if (modal?.type === 'search') return ['searchEdit'];
+  if (modal?.type === 'manualRefund') return ['manualRefundForm'];
+  if (modal?._opts.title === '添加白噪音') return ['featuredAdd'];
+  if (modal?._opts.title === '删除混音') return ['mixDelete'];
+  if (page === 'content' && UI.chapterId) return ['chapters'];
+  if (page === 'content' && UI.featuredAudioId) return ['featured'];
+  return [PAGES[page].placeholder ? 'placeholder' : page];
+}
+
+// 每个节点对应一个页面模块，模块内可以有多条备注。
+const reviewAnchors = {
+  content: ['.query-card', '.card-title'],
+  contentView: ['.modal-head'],
+  contentEdit: ['.modal-head'],
+  single: ['[data-field="audio"] .label'],
+  white: ['[data-field="icon"] .label'],
+  series: ['#m-kind-item .label', '#m-kind-item .label'],
+  featuredForm: ['[data-field="wnCover"] .label'],
+  chapters: ['.card-title', '.card-title'],
+  chapterEdit: ['[data-field="chName"] .label'],
+  featured: ['.card-title', '.head-actions', '.card-title'],
+  featuredAdd: ['[data-field="faId"] .label'],
+  mix: ['.card-title', '.card-title'],
+  mixEdit: ['[data-field="mixTracks"] .label', '.modal-foot'],
+  mixDelete: ['.modal-head'],
+  rank: ['.card-title', '.pc-title', '.card-title'],
+  search: ['#searchPreviewChips', '.card:has(#searchTbody) .card-title', '#searchPreviewChips'],
+  searchEdit: ['[data-field="word"] .label', '#s-start'],
+  orderManualRefund: ['.query-card', '.card-title', '.pagination', '.card-foot-note'],
+  manualRefundForm: ['[data-field="uid"] .label', '.section-head', '[data-field="mrOrders"] .hint', '.modal-foot'],
+  placeholder: ['.page']
+};
+
+// 列表中重复的行操作在「操作」列标一次，主要按钮独立标注。
+const reviewActions = {
+  orderManualRefund: [
+    ['mr-search', '查询', '按订单号、用户 ID、执行状态筛选，条件为且关系，查询后回到第 1 页。'],
+    ['mr-reset', '重置', '清空筛选条件并恢复完整列表。'],
+    ['mr-add', '新增手动返款', '直接打开空表单，不需要先在退款查询里搜索订单。']
+  ],
+  manualRefundForm: [
+    ['mr-order-add', '添加订单', '在订单区新增一行，已填内容保留；产品层不设行数上限。'],
+    ['mr-submit', '确认提交', '全部校验通过才提交；任一行失败整单不提交，按钮置灰防重复点击。']
+  ],
+  content: [
+    ['content-search', '搜索', '读取当前筛选条件并刷新列表。'],
+    ['content-reset', '重置', '清空筛选条件并恢复完整列表。'],
+    ['content-add', '添加内容', '打开表单。课程分类、类型和是否精选共同决定所显示的字段。'],
+    ['content-refresh', '刷新', '按当前已生效的筛选条件重绘列表，不提交筛选栏里的未应用更改。'],
+    ['#contentTbody', '查看 / 编辑 / 复制', '查看按内容类型打开详情或子页面。编辑更新原记录。复制直接新建一个有独立 ID 的副本。']
+  ],
+  contentEdit: [['content-save', '保存内容', '按当前内容类型校验，成功后写入本次会话并返回。'], ['modal-close', '关闭 / 取消', '关闭弹窗并返回列表或原子页面。']],
+  contentView: [['modal-close', '关闭详情', '返回内容列表。']],
+  chapters: [['chapter-add', '添加小课', '为当前系列课添加一条小课。'], ['chapter-back', '返回内容配置', '回到课程主列表。'], ['#chapterTbody', '编辑 / 删除', '编辑打开小课表单；删除立即移除该条演示记录。']],
+  chapterEdit: [['chapter-save', '保存小课', '校验通过后更新当前系列课的小课列表。'], ['modal-close', '关闭 / 取消', '退出小课表单。']],
+  featured: [['fa-add', '添加白噪音', '打开引用音频 ID 表单，已达到 7 条时提示上限。'], ['fa-save', '保存引用', '整体验证条数、重复项和引用资格。'], ['fa-back', '返回内容配置', '退出引用列表。当前原型会保留已经操作过的会话数据。'], ['#faTbody', '上移 / 下移 / 删除', '调整引用顺序或移除引用，原始音频保留。']],
+  featuredAdd: [['fa-audio-save', '保存白噪音引用', '校验输入 ID 后追加到当前列表。'], ['modal-close', '关闭 / 取消', '返回引用列表。']],
+  mix: [['mix-add', '添加混音', '新建一组空白混音配置。'], ['mix-refresh', '刷新', '以本次会话数据重绘列表。'], ['mix-edit', '编辑', '打开该行混音的配置表单。'], ['mix-del', '删除', '点击该行的「删除」打开确认弹窗。确认后只移除这组混音。']],
+  mixEdit: [['mix-track-add', '添加音频 ID', '增加一行空白引用，最多 7 行。'], ['mix-save', '保存混音', '校验通过后新增或更新混音记录。'], ['modal-close', '关闭 / 取消', '放弃弹窗中的编辑。']],
+  mixDelete: [['mix-del-confirm', '确认删除混音', '删除当前混音记录。'], ['modal-close', '关闭 / 取消', '保留当前混音。']],
+  rank: [['rank-save', '保存榜单', '校验全部位置，通过后保存当前配置。'], ['#rankTbody', '清除', '清空当前位置的 ID 和副标题，预览随之更新。']],
+  search: [['search-add', '添加搜索词', '新词条默认启用、无后缀。'], ['#searchTbody', '编辑 / 启用 / 禁用 / 删除', '编辑打开词条表单。启禁用和删除立即刷新本地列表及标签预览。']],
+  searchEdit: [['search-save', '保存搜索词', '校验词条、状态与时间，成功后更新列表和预览。'], ['modal-close', '关闭 / 取消', '退出词条表单。']]
+};
+
+const reviewColors = ['#234DB6', '#A63E00', '#6637AC', '#00705F', '#AD285B', '#735500', '#126396', '#9E3532'];
+let reviewPairs = [];
+let selectedReview = null;
+let hoveredReview = null;
+let focusedReview = null;
+let reviewFrameRequest = 0;
+
+function updateReviewScale() {
+  const shell = $('.review-shell');
+  const product = $('.review-product');
+  const width = shell.clientWidth;
+  const scale = width ? product.clientWidth / width : 0;
+  if (scale > 0) {
+    const frame = $('.review-frame');
+    frame.style.setProperty('--review-width', width + 'px');
+    frame.style.setProperty('--review-height', product.clientHeight / scale + 'px');
+    frame.style.setProperty('--review-scale', scale);
+  }
+  scheduleReviewLinks();
+}
+
+function scheduleReviewLinks() {
+  if (reviewFrameRequest) return;
+  reviewFrameRequest = requestAnimationFrame(() => {
+    reviewFrameRequest = 0;
+    const shell = $('.review-shell').getBoundingClientRect();
+    const product = $('.review-product').getBoundingClientRect();
+    const panel = $('#reviewNotes');
+    const panelBox = panel.getBoundingClientRect();
+    const links = $('#reviewLinks');
+    const paths = [];
+    const visibleNote = selectedReview || hoveredReview || focusedReview;
+    reviewPairs.forEach(({anchor, node, note, color}) => {
+      const current = note === visibleNote;
+      note.classList.toggle('active', current);
+      node.classList.toggle('active', current);
+      const box = anchor.getBoundingClientRect();
+      const bounds = anchor.closest('.modal-body, #content, #modalOverlay')?.getBoundingClientRect() || product;
+      const table = anchor.closest('.table-wrap')?.getBoundingClientRect();
+      const compact = anchor.matches('button, a, input');
+      // Choose a point inside the painted element, in viewport coordinates after scaling.
+      const insetX = Math.min(7, box.width / 2);
+      const x = compact || anchor.matches('th') ? box.right - insetX : box.left + insetX;
+      const y = box.top + Math.min(7, box.height / 2);
+      const radius = 5;
+      node.hidden = panel.hidden || !box.width || !box.height ||
+        x - radius < Math.max(product.left, bounds.left, table?.left ?? -Infinity) ||
+        x + radius > Math.min(product.right, bounds.right, table?.right ?? Infinity) ||
+        y - radius < Math.max(product.top, bounds.top) || y + radius > Math.min(product.bottom, bounds.bottom);
+      if (node.hidden) return;
+      node.style.left = x - shell.left - node.offsetWidth / 2 + 'px';
+      node.style.top = y - shell.top - node.offsetHeight / 2 + 'px';
+      if (visibleNote !== note) return;
+      const start = node.getBoundingClientRect();
+      const end = note.getBoundingClientRect();
+      const y2 = end.top + end.height / 2;
+      if (y2 < panelBox.top || y2 >= panelBox.bottom) return;
+      const x1 = start.left + start.width / 2 - shell.left, y1 = start.top + start.height / 2 - shell.top;
+      const x2 = end.left - shell.left, targetY = y2 - shell.top;
+      const bend = (product.right - shell.left + x2) / 2;
+      const direction = Math.sign(targetY - y1);
+      const cornerRadius = Math.min(5, Math.abs(targetY - y1) / 2, x2 - bend, bend - x1);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.style.setProperty('--note-color', color);
+      path.setAttribute('d', [
+        `M ${x1} ${y1} H ${bend - cornerRadius}`,
+        `Q ${bend} ${y1} ${bend} ${y1 + direction * cornerRadius}`,
+        `V ${targetY - direction * cornerRadius}`,
+        `Q ${bend} ${targetY} ${bend + cornerRadius} ${targetY} H ${x2}`
+      ].join(' '));
+      path.classList.toggle('active', node.getAttribute('aria-pressed') === 'true');
+      paths.push(path);
+    });
+    links.replaceChildren(...paths);
+  });
+}
+
+function renderReviewNotes() {
+  const panel = $('#reviewNotes');
+  const root = UI.modal ? $('#modal') : $('#content');
+  $('#reviewNodes').replaceChildren();
+  reviewPairs = [];
+  selectedReview = hoveredReview = focusedReview = null;
+  const keys = reviewContext();
+  const page = PAGES[UI.active].tab;
+  const title = $('.modal-title')?.textContent ||
+    (keys[0] === 'chapters' ? '系列课内音频配置' : keys[0] === 'featured' ? '精选白噪音音频配置' : page);
+  const groups = new Map();
+  keys.forEach(key => reviewNotes[key].forEach((entry, i) => {
+    const target = $(reviewAnchors[key][i], root) || $('.modal-head, .card-title, .page', root) || root;
+    if (!groups.has(target)) groups.set(target, []);
+    groups.get(target).push(entry);
+  }));
+  keys.forEach(key => (reviewActions[key] || []).forEach(([action, heading, body]) => {
+    const target = action.startsWith('#') ? $(action, root)?.closest('table')?.querySelector('thead th:last-child')
+      : $(`[data-act="${action}"]${action === 'modal-close' ? ':not(.modal-close)' : ''}`, root) ||
+        (action === 'modal-close' ? $('.modal-close', root) : null);
+    if (!target) return;
+    if (!groups.has(target)) groups.set(target, []);
+    groups.get(target).push([heading, body]);
+  }));
+  panel.innerHTML = '<h2>' + esc(title) + ' · 旁注</h2>';
+  Array.from(groups).sort(([a], [b]) => a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+    .forEach(([anchor, entries], i) => {
+      const note = document.createElement('section');
+      note.className = 'review-note';
+      note.tabIndex = 0;
+      note.setAttribute('role', 'button');
+      note.setAttribute('aria-pressed', 'false');
+      note.id = 'reviewNote' + i;
+      const color = reviewColors[i % reviewColors.length];
+      note.style.setProperty('--note-color', color);
+      note.innerHTML = '<h3>' + esc(entries[0][0]) + '</h3>' +
+        entries.map(([heading, body], j) => (j ? '<h4>' + esc(heading) + '</h4>' : '') + '<p>' + esc(body) + '</p>').join('');
+      panel.append(note);
+
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'review-node';
+      node.style.setProperty('--note-color', color);
+      node.title = '查看备注 · ' + entries[0][0];
+      node.setAttribute('aria-label', node.title);
+      node.setAttribute('aria-controls', note.id);
+      node.setAttribute('aria-pressed', 'false');
+      const pair = {anchor, node, note, color};
+      function selectReview(fromCard) {
+        selectedReview = note;
+        hoveredReview = focusedReview = null;
+        for (const item of reviewPairs) {
+          const selected = item.note === note;
+          item.node.setAttribute('aria-pressed', String(selected));
+          item.note.setAttribute('aria-pressed', String(selected));
+          item.note.classList.toggle('active', selected);
+          item.node.classList.toggle('active', selected);
+        }
+        if (fromCard) {
+          pair.anchor.scrollIntoView({block:'nearest', inline:'nearest'});
+        } else {
+          panel.scrollTo({top: panel.scrollTop + note.getBoundingClientRect().top - panel.getBoundingClientRect().top - 10,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+        }
+        scheduleReviewLinks();
+      }
+      node.addEventListener('click', () => selectReview(false));
+      note.addEventListener('click', () => selectReview(true));
+      note.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectReview(true);
+        }
+      });
+      $('#reviewNodes').append(node);
+      for (const item of [node, note]) {
+        item.addEventListener('pointerenter', () => { hoveredReview = note; scheduleReviewLinks(); });
+        item.addEventListener('pointerleave', () => { hoveredReview = null; scheduleReviewLinks(); });
+        item.addEventListener('focus', () => { focusedReview = note; scheduleReviewLinks(); });
+        item.addEventListener('blur', () => { focusedReview = null; scheduleReviewLinks(); });
+      }
+      reviewPairs.push(pair);
+      if (anchor.closest('#mixTbody')) {
+        // Keep the small inline link clickable, including the area beneath its dot.
+        node.style.pointerEvents = 'none';
+      }
+    });
+  panel.insertAdjacentHTML('beforeend', '<p class="review-demo">仅演示 · 保存和删除只影响本次页面会话，重新加载恢复示例数据。</p>');
+  panel.scrollTop = 0;
+  scheduleReviewLinks();
+}
+
+// Repeated row actions share one note. Follow the exact row being inspected.
+$('#content').addEventListener('pointerover', event => {
+  const link = event.target.closest('#mixTbody a[data-act]');
+  if (!link || UI.modal) return;
+  const pair = reviewPairs.find(item => item.anchor.dataset.act === link.dataset.act);
+  if (!pair) return;
+  pair.anchor = link;
+  hoveredReview = pair.note;
+  scheduleReviewLinks();
+});
+$('#content').addEventListener('pointerout', event => {
+  if (!event.target.closest('#mixTbody a[data-act]')) return;
+  hoveredReview = null;
+  scheduleReviewLinks();
+});
+
+$('#reviewToggle').addEventListener('click', function () {
+  const panel = $('#reviewNotes');
+  panel.hidden = !panel.hidden;
+  this.setAttribute('aria-expanded', String(!panel.hidden));
+  this.textContent = panel.hidden ? '查看逻辑' : '收起说明';
+  updateReviewScale();
+});
+const reviewResize = new ResizeObserver(updateReviewScale);
+reviewResize.observe($('.review-product'));
+const reviewContentChanges = new MutationObserver(scheduleReviewLinks);
+reviewContentChanges.observe($('.review-frame'), {subtree:true, childList:true, attributes:true, attributeFilter:['class','hidden','style']});
+$('.review-frame').addEventListener('animationend', scheduleReviewLinks);
+$('.review-frame').addEventListener('load', scheduleReviewLinks, true);
+document.addEventListener('scroll', scheduleReviewLinks, {capture:true, passive:true});
+updateReviewScale();
+$('#modal').addEventListener('change', function (event) {
+  if (!event.target.matches('[name=m-kind], [name=m-legacy-type], [name=m-featured]')) return;
+  // 等表单原有监听器完成字段联动后再读取状态。
+  queueMicrotask(renderReviewNotes);
 });
 
 /* =========================================================
