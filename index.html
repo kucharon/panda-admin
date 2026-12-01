@@ -645,26 +645,26 @@ const MR_STATUS = [
   { key: 'success', label: '返款成功', cls: 'tag-green' }
 ];
 const MR_ORDER_TYPE = ['21天挑战赛', '36天挑战赛', '普通订单'];
-// 订单自身的状态：只有「已完成」的订单可以返款
+// 订单状态三态：只有「未提交」的订单可以进入返款申请
 const MR_ORDER_STATE = {
-  '已完成': { cls: 'tag-green' },
-  '已退款': { cls: 'tag-gray' },
-  '退款中': { cls: 'tag-orange' }
+  '未提交': { cls: 'tag-blue' },
+  '未处理': { cls: 'tag-orange' },
+  '返款成功': { cls: 'tag-green' }
 };
 const MR_PAGE = 10;
 const MR_USERS = { '31820457': '李海华', '40218833': '陈思远', '50913322': '周敏' };
-// 演示订单库：输入 UID 后整批带出；refundable 为 0 表示该单不可返（已退款 / 退款中）
+// 演示订单库：输入 UID 后整批带出；refundable 为 0 表示该单不可返（未处理 / 返款成功）
 const MR_ORDERS = [
-  { orderNo: '2026102915334801', uid: '31820457', orderType: '21天挑战赛', orderState: '已完成', amount: 39, refundable: 39 },
-  { orderNo: '2026102915334802', uid: '31820457', orderType: '普通订单', orderState: '已完成', amount: 49, refundable: 49 },
-  { orderNo: '2026102517439022', uid: '31820457', orderType: '普通订单', orderState: '已完成', amount: 15.8, refundable: 15.8 },
-  { orderNo: '2026102718065432', uid: '31820457', orderType: '普通订单', orderState: '已退款', amount: 69, refundable: 0 },
-  { orderNo: '2026102309511277', uid: '31820457', orderType: '21天挑战赛', orderState: '退款中', amount: 58, refundable: 0 },
-  { orderNo: '2026102814220933', uid: '40218833', orderType: '36天挑战赛', orderState: '已完成', amount: 20, refundable: 20 },
-  { orderNo: '2026102410556677', uid: '40218833', orderType: '普通订单', orderState: '已完成', amount: 38, refundable: 38 },
-  { orderNo: '2026102015442233', uid: '40218833', orderType: '21天挑战赛', orderState: '已退款', amount: 9.9, refundable: 0 },
-  { orderNo: '2026102611047788', uid: '50913322', orderType: '36天挑战赛', orderState: '已完成', amount: 128, refundable: 128 },
-  { orderNo: '2026102216114422', uid: '50913322', orderType: '普通订单', orderState: '已完成', amount: 199, refundable: 199 }
+  { orderNo: '2026102915334801', uid: '31820457', orderType: '21天挑战赛', orderState: '未提交', amount: 39, refundable: 39 },
+  { orderNo: '2026102915334802', uid: '31820457', orderType: '普通订单', orderState: '未提交', amount: 49, refundable: 49 },
+  { orderNo: '2026102517439022', uid: '31820457', orderType: '普通订单', orderState: '未提交', amount: 15.8, refundable: 15.8 },
+  { orderNo: '2026102718065432', uid: '31820457', orderType: '普通订单', orderState: '返款成功', amount: 69, refundable: 0 },
+  { orderNo: '2026102309511277', uid: '31820457', orderType: '21天挑战赛', orderState: '未处理', amount: 58, refundable: 0 },
+  { orderNo: '2026102814220933', uid: '40218833', orderType: '36天挑战赛', orderState: '未提交', amount: 20, refundable: 20 },
+  { orderNo: '2026102410556677', uid: '40218833', orderType: '普通订单', orderState: '未提交', amount: 38, refundable: 38 },
+  { orderNo: '2026102015442233', uid: '40218833', orderType: '21天挑战赛', orderState: '返款成功', amount: 9.9, refundable: 0 },
+  { orderNo: '2026102611047788', uid: '50913322', orderType: '36天挑战赛', orderState: '未提交', amount: 128, refundable: 128 },
+  { orderNo: '2026102216114422', uid: '50913322', orderType: '普通订单', orderState: '未提交', amount: 199, refundable: 199 }
 ];
 function mrOrdersOf(uid) { return MR_ORDERS.filter(function (o) { return o.uid === uid; }); }
 let mrSeed = 19;
@@ -2297,7 +2297,7 @@ function openManualRefundModal() {
       '<div class="form-section" style="margin-top:8px"><div class="section-head"><span class="sec-bar"></span>返款订单<span class="sec-tip">按 UID 自动带出，删除不需要的行即可</span></div>' +
         '<div class="fitem full" data-field="mrOrders"><div id="mr-order-list"></div>' +
           '<div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
-            '<span class="hint" style="margin:0">订单类型与订单状态随订单带出、不可修改；只有「已完成」的订单可以返款，其余需删除本行。</span>' +
+            '<span class="hint" style="margin:0">订单类型与订单状态随订单带出、不可修改；只有「未提交」的订单可以返款，未处理与返款成功需删除本行。</span>' +
             '<span class="muted" style="font-size:11.5px;margin-left:auto" id="mr-summary"></span></div>' +
           '<div class="err-msg">请检查标红订单行</div></div>' +
       '</div>',
@@ -2353,7 +2353,8 @@ function delMrOrder(i) {
   renderMrRows();
 }
 function mrRowError(r) {
-  if (r.orderState !== '已完成') return '该单' + r.orderState + '，请删除本行';
+  if (r.orderState === '返款成功') return '该单已返款成功，请删除本行';
+  if (r.orderState === '未处理') return '该单已提交待处理，请删除本行';
   const amt = String(r.amount || '').trim();
   if (!amt) return '请输入返款金额';
   if (!/^\d+(\.\d{1,2})?$/.test(amt) || Number(amt) <= 0) return '金额需大于 0 且最多两位小数';
@@ -2414,6 +2415,10 @@ function saveManualRefund() {
         submitter: '王琳',
         submitTime: NOW
       });
+    });
+    rows.forEach(function (r) {
+      const o = MR_ORDERS.find(function (x) { return x.orderNo === r.orderNo; });
+      if (o) o.orderState = '未处理';
     });
     closeModal();
     UI.mr.filter = { orderNo: '', uid: '', status: 'open' };
@@ -2726,7 +2731,7 @@ const reviewNotes = {
   ],
   manualRefundForm: [
     ['输入 UID 带出订单', '输入用户 ID 后自动匹配该用户名下全部订单，客服只做删除筛选，不再逐条录订单号；换 UID 会整批重新带出。'],
-    ['订单类型与状态同步', '订单类型、订单状态随订单带出且只读；只有「已完成」的订单可返款，已退款 / 退款中需删除本行。'],
+    ['订单类型与状态同步', '订单类型、订单状态随订单带出且只读；订单状态取「未提交 / 未处理 / 返款成功」，只有「未提交」可返款，未处理（已在申请中）和返款成功需删除本行；提交后本单订单状态置为「未处理」。'],
     ['金额与合计', '每行默认带出该单可返金额，可修改但不得超过可返上限；合计实时计算，存在非法金额时不允许提交。'],
     ['提交结果', '按钮置灰防重复提交；成功只提示已进入「手退款审核」，执行状态为未处理。关闭弹窗时若已填写内容会二次确认。']
   ],
