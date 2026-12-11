@@ -353,13 +353,13 @@ table.grid tbody tr.row-error td{background:#fff1f0}
 .review-note.active{outline:2px solid var(--note-color);outline-offset:1px}
 .review-note h3{margin:0 0 5px;color:#302c20;font-size:14px;line-height:1.45}
 .review-note h4{margin:10px 0 2px;font-size:13px;color:#423b28}
-.review-node{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent}
+.review-node{display:grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:transparent;opacity:.65}
 .review-node::after{content:"";width:8px;height:8px;border:1.5px solid #fff;border-radius:50%;background:var(--note-color);box-shadow:0 0 0 1px var(--note-color)}
 .review-node.active::after{box-shadow:0 0 0 2px var(--note-color)}
 .review-notes .review-demo{font-size:12px;margin-top:14px}
 .review-links,.review-nodes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .review-links{z-index:90}
-.review-links path{fill:none;stroke:var(--note-color);stroke-width:1.15;opacity:.85;stroke-linejoin:round}
+.review-links path{fill:none;stroke:var(--note-color);stroke-width:1.15;opacity:.65;stroke-linejoin:round}
 .review-links path.active{stroke-width:2;opacity:1}
 .review-nodes{z-index:91}
 .review-nodes .review-node{position:absolute;pointer-events:auto;margin:0}
@@ -367,3 +367,152 @@ table.grid tbody tr.row-error td{background:#fff1f0}
 @media(max-width:760px){
   .review-notes{width:clamp(126px,29vw,200px);padding:9px}
 }
+
+/* ---------- 挑战赛配置 ---------- */
+.query-card{gap:12px 18px}
+.query-card .q-item{display:flex;align-items:center;gap:8px}
+.query-card .q-item label{font-size:12.5px;color:#4a5563;white-space:nowrap;font-weight:500}
+.modal.wide{max-width:calc(100% - 32px)}
+
+/* 通用水平表单（用于挑战赛配置弹窗） */
+.form{display:flex;flex-direction:column;gap:18px;padding:16px 4px 10px}
+.form-item{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+.form-item .label{justify-self:end;text-align:right;font-size:13px;color:#303844;font-weight:500;line-height:34px;padding-right:2px;display:inline-flex;align-items:center}
+.form-item .label.req::before{content:"*";color:#ff4d4f;margin-right:4px}
+.form-item .ctrl{min-width:0;display:flex;flex-direction:column;gap:6px}
+.form-item .ctrl .err-msg{display:block;min-height:0;margin-top:2px}
+.form-item .ctrl .err-msg:empty{display:none}
+.inp,.sel{height:34px;border:1px solid #d9dfe7;border-radius:4px;background:#fff;padding:0 11px;font-size:13px;color:var(--text);outline:none;transition:border-color .12s,box-shadow .12s;width:100%}
+.inp:focus,.sel:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(15,159,159,.12)}
+.radio-group{display:flex;align-items:center;gap:24px;min-height:34px;flex-wrap:wrap}
+.radio{display:inline-flex;align-items:center;font-size:13px;color:#303844;cursor:pointer}
+.chg-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chg-inline .hint{margin-top:0}
+
+/* 挑战赛表格舒展排版 */
+table.grid.chg-table th{padding:11px 10px}
+table.grid.chg-table td{padding:12px 10px;white-space:normal;line-height:1.55;vertical-align:middle}
+.chg-sku-list{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.chg-sku-tag{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;border-radius:4px;font-size:11.5px;line-height:1.5;background:#eef9f0;color:#2b8a3e;border:1px solid #ccebd1}
+.chg-sku-tag.empty{background:#f5f7fa;color:#8c95a3;border-color:#e4e8ee}
+.chg-title-sub{font-size:11.5px;color:#8a94a3;margin-top:2px}
+.chg-rule-txt{font-size:12px;color:#3b4654;line-height:1.55}
+.chg-link-click{display:inline-block;font-size:11.5px;color:#0f9f9f;line-height:1.45;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer;text-decoration:none}
+.chg-link-click:hover{text-decoration:underline;color:#0b7c7c}
+.chg-ops{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.chg-ops .op-link{cursor:pointer;font-size:12.5px;color:#0f9f9f;background:none;border:0;padding:0;font-family:inherit}
+.chg-ops .op-link:hover{text-decoration:underline}
+.chg-ops .op-link.preview{color:#e67e22}
+.chg-ops .op-link.retain{color:#7c5cdb}
+.chg-ops .op-link.incentive{color:#0284c7}
+.chg-ops .op-link.danger{color:#e03131}
+.chg-ops .op-link.success{color:#2b8a3e}
+.chg-ops .op-link:disabled{color:#b8c0cb;cursor:not-allowed;text-decoration:none}
+.chg-readonly-banner{margin-bottom:14px;padding:9px 12px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12.5px;display:flex;align-items:center;gap:8px}
+.chg-readonly-scope input,.chg-readonly-scope select,.chg-readonly-scope button{pointer-events:none;opacity:.72}
+.chg-readonly-scope .chg-upload-tile{pointer-events:none}
+.chg-readonly-scope .chg-upload-tile .tile-mask{display:none}
+
+.chg-stepper{display:inline-flex;align-items:center;border:1px solid #d9dfe7;border-radius:4px;overflow:hidden;background:#fff;height:32px}
+.chg-stepper button{width:30px;height:100%;border:0;background:#f5f7fa;color:#4a5563;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.chg-stepper button:hover{background:#e8eef5;color:#111}
+.chg-stepper input{width:76px;height:100%;border:0;border-left:1px solid #e5e9ef;border-right:1px solid #e5e9ef;text-align:center;font-size:13px;outline:none;padding:0 4px}
+.chg-stepper-unit{margin-left:8px;font-size:12px;color:#6c7684}
+.chg-rule-preview{margin-top:6px;padding:8px 12px;border-radius:6px;background:#f0faf9;border:1px solid #bce8e5;color:#0d6e6e;font-size:12px;line-height:1.5}
+
+.chg-upload-grid{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.chg-upload-tile{position:relative;width:110px;height:110px;border:1px dashed #cfd6e0;border-radius:6px;background:#fafbfc;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;transition:border-color .15s,background .15s}
+.chg-upload-tile:hover{border-color:#0f9f9f;background:#f4fbfb}
+.chg-upload-tile.filled{border-style:solid;border-color:#dce2ea;background:#fff}
+.chg-upload-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.chg-upload-tile .plus{font-size:24px;color:#8a94a3;line-height:1}
+.chg-upload-tile .utxt{font-size:11px;color:#8a94a3;margin-top:4px;text-align:center;padding:0 4px}
+.chg-upload-tile .check-badge{position:absolute;top:0;right:0;width:0;height:0;border-style:solid;border-width:0 24px 24px 0;border-color:transparent #2ea043 transparent transparent;pointer-events:none}
+.chg-upload-tile .check-badge::after{content:'✓';position:absolute;top:1px;right:-21px;color:#fff;font-size:11px;font-weight:700}
+.chg-upload-tile .tile-mask{position:absolute;inset:0;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity .15s}
+.chg-upload-tile:hover .tile-mask{opacity:1}
+.chg-upload-tile .tile-btn{padding:3px 7px;border-radius:4px;border:0;background:rgba(255,255,255,.92);color:#26303d;font-size:11px;cursor:pointer}
+.chg-upload-tile .tile-btn.del{color:#e03131}
+.chg-upload-tile.sm{width:92px;height:92px}
+
+.chg-card-list{display:flex;flex-direction:column;gap:10px;width:100%}
+.chg-card-row{display:flex;align-items:center;gap:12px}
+.chg-card-box{flex:1;max-width:440px;border:1px solid #e3e8ef;border-radius:8px;padding:12px 14px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.04);display:flex;flex-direction:column;gap:10px}
+.chg-del-round{width:28px;height:28px;border-radius:50%;border:0;background:#ff5c5c;color:#fff;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 5px rgba(255,92,92,.28)}
+.chg-del-round:hover{background:#e03131}
+.chg-sku-img-pair{display:flex;gap:14px;align-items:flex-start}
+.chg-sku-img-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.chg-sku-img-col span{font-size:11.5px;color:#6c7684}
+
+.chg-color-row{display:flex;align-items:center;gap:10px}
+.chg-color-picker{width:38px;height:32px;padding:2px;border:1px solid #d9dfe7;border-radius:4px;background:#fff;cursor:pointer}
+.chg-color-hex{width:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
+
+.chg-retain-tabs{display:grid;grid-template-columns:1fr 1fr;background:#f2f4f7;border-radius:999px;padding:3px;margin-bottom:16px}
+.chg-retain-tab{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-size:13.5px;font-weight:600;color:#4a5563;cursor:pointer;transition:all .15s}
+.chg-retain-tab.active{background:#0f9f9f;color:#fff;box-shadow:0 2px 6px rgba(15,159,159,.25)}
+.chg-retain-tip{font-size:12px;color:#d97706;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.chg-trigger-bar{margin-bottom:14px;padding:8px 12px;border-radius:6px;background:#f7f9fc;border:1px solid #e5e9ef;font-size:12px;color:#4a5563;display:flex;justify-content:space-between;align-items:center}
+
+/* 手机端 H5 预览 */
+.chg-preview-layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+.chg-phone{width:320px;height:560px;border:8px solid #1e293b;border-radius:28px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 12px 28px rgba(15,23,42,.18)}
+.chg-phone-bar{height:28px;background:#0f172a;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex:none}
+.chg-phone-scroll{flex:1;overflow-y:auto;background:#fafbfd}
+.chg-phone-hero{width:100%;min-height:130px;background:#eef2f7;display:flex;align-items:center;justify-content:center;color:#8a94a3;font-size:12px}
+.chg-phone-hero img{width:100%;display:block}
+.chg-phone-skus{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.chg-phone-sku-card{border:2px solid #e5e9ef;border-radius:10px;overflow:hidden;cursor:pointer;background:#fff;transition:border-color .15s}
+.chg-phone-sku-card.active{border-color:#0f9f9f;box-shadow:0 0 0 2px rgba(15,159,159,.15)}
+.chg-phone-sku-card img{width:100%;display:block}
+.chg-phone-sku-fallback{padding:10px 12px;font-size:12px;color:#334155;display:flex;justify-content:space-between;align-items:center}
+.chg-phone-details img{width:100%;display:block}
+.chg-phone-foot{flex:none;padding:10px 12px;border-top:1px solid #eef1f5;display:flex;align-items:center;justify-content:center}
+.chg-phone-buy-btn{width:100%;min-height:42px;border-radius:999px;border:0;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px}
+.chg-phone-buy-btn img{width:100%;height:42px;object-fit:cover;display:block}
+.chg-phone-mask{position:absolute;inset:28px 0 0 0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.chg-retain-popup{width:100%;max-height:460px;overflow-y:auto;border-radius:14px;background:#fff;padding:14px;position:relative;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.chg-retain-popup-bg{width:100%;border-radius:8px;margin-bottom:10px;display:block}
+.chg-retain-skus{display:flex;gap:8px;margin:10px 0}
+.chg-retain-skus.vertical{flex-direction:column}
+.chg-retain-skus.horizontal{flex-direction:row}
+.chg-retain-sku-item{flex:1;border:2px solid #e5e9ef;border-radius:8px;padding:6px;cursor:pointer;font-size:11.5px;background:#fff}
+.chg-retain-sku-item.active{border-color:#0f9f9f;background:#f0faf9}
+.chg-retain-sku-item img{width:100%;border-radius:4px;display:block}
+.chg-preview-panel{display:flex;flex-direction:column;gap:12px}
+.chg-preview-box{border:1px solid #e5e9ef;border-radius:8px;padding:12px 14px;background:#fafcfe;font-size:12.5px;line-height:1.65;color:#3b4654}
+.chg-preview-box h4{margin:0 0 6px;font-size:13px;color:#1e293b}
+.chg-preview-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chg-gift-list{display:flex;flex-direction:column;gap:14px;width:100%}
+.chg-gift-item{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid #e5e9ef;border-radius:6px;background:#fafcfe}
+.chg-gift-head{font-size:12.5px;color:#303844;display:flex;align-items:center;gap:8px}
+.chg-gift-head b{color:#0f172a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.chg-gift-sub{font-size:11.5px;color:#8a94a3}
+
+/* ---------- 合规控制 ---------- */
+.cmp-card{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(16,30,54,.04);margin-bottom:16px;overflow:hidden;border:1px solid #e9edf3}
+.cmp-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border-light);background:#fcfdfe}
+.cmp-card-title{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#26303d;flex-wrap:wrap}
+.cmp-card-title .bar{width:3px;height:15px;border-radius:2px;background:var(--accent)}
+.cmp-card-title .bar.aggressive{background:#f59e0b}
+.cmp-summary{font-size:12px;font-weight:400;color:#5b6675;background:#f2f5f9;padding:3px 10px;border-radius:999px}
+.cmp-card-body{padding:18px 22px 20px}
+.cmp-time-list{display:flex;flex-direction:column;gap:10px}
+.cmp-time-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #e5e9ef;border-radius:6px;background:#fafcfe}
+.cmp-week-group{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cmp-day-chip{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:28px;padding:0 8px;border-radius:4px;border:1px solid #d9dfe7;background:#fff;color:#4a5563;font-size:12px;cursor:pointer;user-select:none;transition:all .12s}
+.cmp-day-chip:hover{border-color:var(--accent);color:var(--accent-deep)}
+.cmp-day-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.cmp-time-range{display:inline-flex;align-items:center;gap:6px}
+.cmp-time-sel{width:96px!important;height:30px!important;padding:0 8px!important;font-size:12.5px!important}
+.cmp-time-sep{color:#8a94a3;font-size:12px}
+.cmp-check-wrap{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;min-height:34px}
+.cmp-check-item{display:inline-flex;align-items:center;font-size:13px;color:#303844;cursor:pointer;user-select:none}
+.cmp-check-all{font-size:12px;color:#0f9f9f;background:none;border:0;padding:0 4px;cursor:pointer;margin-left:4px}
+.cmp-check-all:hover{text-decoration:underline}
+.cmp-footer-bar{display:flex;align-items:center;gap:12px;padding:4px 0 12px}
+
+/* ---------- 内嵌子页面（AB测试配置 / 用户睡眠监测记录） ---------- */
+.content:has(.embed-page){padding:0;overflow:hidden;display:flex;flex-direction:column}
+.embed-page{flex:1;width:100%;height:100%;min-height:0;display:flex;flex-direction:column}
+.embed-frame{width:100%;height:100%;border:0;display:block;flex:1;background:#f5f7fa}
