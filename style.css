@@ -503,6 +503,7 @@ table.grid.chg-table td{padding:12px 10px;white-space:normal;line-height:1.55;ve
 .cmp-day-chip{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:28px;padding:0 8px;border-radius:4px;border:1px solid #d9dfe7;background:#fff;color:#4a5563;font-size:12px;cursor:pointer;user-select:none;transition:all .12s}
 .cmp-day-chip:hover{border-color:var(--accent);color:var(--accent-deep)}
 .cmp-day-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+.cmp-day-chip:disabled{background:#f2f4f7;border-color:#e4e8ee;color:#b8c0cb;cursor:not-allowed}
 .cmp-time-range{display:inline-flex;align-items:center;gap:6px}
 .cmp-time-sel{width:96px!important;height:30px!important;padding:0 8px!important;font-size:12.5px!important}
 .cmp-time-sep{color:#8a94a3;font-size:12px}
@@ -540,7 +541,32 @@ table.grid.chg-table td{padding:12px 10px;white-space:normal;line-height:1.55;ve
 .opc-sample-row b{display:block;color:#26303d;font-size:12px;margin-bottom:4px}
 .opc-empty-time{padding:14px 16px;border:1px dashed #d5dee8;border-radius:6px;background:#fafcfe;font-size:12.5px;color:#64748b}
 
-/* ---------- 内嵌子页面（AB测试配置 / 用户睡眠监测记录） ---------- */
+/* ---------- AB 测试配置（资源位多组实验） ---------- */
+.ab-section-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;padding-top:16px;border-top:1px dashed #e1e6ee}
+.ab-section-title{font-size:14px;font-weight:600;color:#1e293b;display:flex;align-items:center;gap:8px}
+.ab-ratio-box{border:1px solid #e5e9ef;border-radius:8px;padding:12px 14px;background:#f8fafc;margin-bottom:14px}
+.ab-ratio-box.over{border-color:#fca5a5;background:#fef2f2}
+.ab-ratio-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:#303844;margin-bottom:8px;flex-wrap:wrap}
+.ab-ratio-head .warn{color:#dc2626;font-weight:600}
+.ab-ratio-track{height:10px;border-radius:999px;background:#e5e9ef;overflow:hidden;display:flex}
+.ab-ratio-seg{height:100%;transition:width .15s}
+.ab-ratio-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:12px;color:#4a5563}
+.ab-ratio-legend .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.ab-exp-list{display:flex;flex-direction:column;gap:12px}
+.ab-exp-card{border:1px solid #e5e9ef;border-radius:8px;padding:14px 16px;background:#fafcfe}
+.ab-exp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #e1e6ee}
+.ab-exp-head .op-link{cursor:pointer;font-size:12.5px;color:#e03131;background:none;border:0;padding:0;font-family:inherit}
+.ab-exp-head .op-link:hover{text-decoration:underline}
+.ab-exp-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#1e293b}
+.ab-exp-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ab-slider-row{display:flex;align-items:center;gap:12px;width:100%}
+.ab-slider-row input[type="range"]{flex:1;accent-color:var(--accent);cursor:pointer;min-width:120px}
+.ab-sensor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;padding-top:4px}
+.ab-exp-empty{padding:16px;border:1px dashed #d5dee8;border-radius:8px;text-align:center;color:#64748b;font-size:12.5px;background:#fafcfe}
+.ab-tag-stack{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.ab-tag-sub{font-size:11.5px;color:#64748b}
+
+/* ---------- 内嵌子页面（用户睡眠监测记录） ---------- */
 .content:has(.embed-page){padding:0;overflow:hidden;display:flex;flex-direction:column}
 .embed-page{flex:1;width:100%;height:100%;min-height:0;display:flex;flex-direction:column}
 .embed-frame{width:100%;height:100%;border:0;display:block;flex:1;background:#f5f7fa}
