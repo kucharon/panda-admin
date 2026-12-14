@@ -3409,7 +3409,7 @@ function bindCompliancePage() {
         if (!cfg.ages.length) { toast(label + '：请至少选择一个年龄段', 'error'); return; }
         if (!cfg.channels.length) { toast(label + '：请至少选择一个渠道', 'error'); return; }
       }
-      // 校验合规 + 激进是否覆盖全部 7×24 小时
+      // 校验合规 + 激进是否覆盖全部 7×24 小时，且禁止同一用户同时命中两套配置（时间+平台+年龄+渠道四维同时重叠）
       const toSlot = function (hhmm) {
         const parts = hhmm.split(':');
         return Number(parts[0]) * 2 + (Number(parts[1]) >= 30 ? 1 : 0);
@@ -3419,17 +3419,21 @@ function bindCompliancePage() {
         return String(h).padStart(2, '0') + ':' + m;
       };
       const covered = {};
-      for (let d = 1; d <= 7; d++) covered[d] = new Array(48).fill(false);
+      const covBy = { compliance: {}, aggressive: {} };
+      for (let d = 1; d <= 7; d++) {
+        covered[d] = new Array(48).fill(false);
+        covBy.compliance[d] = new Array(48).fill(false);
+        covBy.aggressive[d] = new Array(48).fill(false);
+      }
       ['compliance', 'aggressive'].forEach(function (k) {
         COMPLIANCE_CFG[k].times.forEach(function (t) {
           const s = toSlot(t.start), en = toSlot(t.end);
           t.days.forEach(function (d) {
             if (s < en) {
-              for (let x = s; x < en; x++) covered[d][x] = true;
+              for (let x = s; x < en; x++) { covered[d][x] = true; covBy[k][d][x] = true; }
             } else if (s > en) {
-              // 跨午夜时段：当天 s..48，且覆盖到次日 0..en（按勾选天内 0..en 与 s..48 均计入当天全时段）
-              for (let x = s; x < 48; x++) covered[d][x] = true;
-              for (let x = 0; x < en; x++) covered[d][x] = true;
+              for (let x = s; x < 48; x++) { covered[d][x] = true; covBy[k][d][x] = true; }
+              for (let x = 0; x < en; x++) { covered[d][x] = true; covBy[k][d][x] = true; }
             }
           });
         });
@@ -3442,6 +3446,26 @@ function bindCompliancePage() {
           const dayName = (CMP_DAYS.find(function (x) { return x.v === d; }) || {}).l || ('周' + d);
           toast('生效时间未全覆盖（无法保存）：缺少 ' + dayName + ' ' + slotToStr(missIdx) + '-' + slotToStr(endMiss), 'error');
           return;
+        }
+      }
+      // 校验合规 + 激进是否存在重叠冲突（时间重叠且平台/年龄/渠道均存在交集）
+      const inter = function (a, b) { return a.filter(function (x) { return b.indexOf(x) >= 0; }); };
+      const dupPlat = inter(COMPLIANCE_CFG.compliance.platforms, COMPLIANCE_CFG.aggressive.platforms);
+      const dupAge = inter(COMPLIANCE_CFG.compliance.ages, COMPLIANCE_CFG.aggressive.ages);
+      const dupChan = inter(COMPLIANCE_CFG.compliance.channels, COMPLIANCE_CFG.aggressive.channels);
+      if (dupPlat.length && dupAge.length && dupChan.length) {
+        for (let d = 1; d <= 7; d++) {
+          let ovStart = -1;
+          for (let x = 0; x < 48; x++) {
+            if (covBy.compliance[d][x] && covBy.aggressive[d][x]) { ovStart = x; break; }
+          }
+          if (ovStart >= 0) {
+            let ovEnd = ovStart;
+            while (ovEnd < 48 && covBy.compliance[d][ovEnd] && covBy.aggressive[d][ovEnd]) ovEnd++;
+            const dayName = (CMP_DAYS.find(function (x) { return x.v === d; }) || {}).l || ('周' + d);
+            toast('配置存在重叠冲突（无法保存）：' + dayName + ' ' + slotToStr(ovStart) + '-' + slotToStr(ovEnd) + ' 同时命中合规与激进配置', 'error');
+            return;
+          }
         }
       }
       // 校验合规 + 激进合集是否覆盖全部平台 / 年龄 / 渠道
@@ -3458,7 +3482,7 @@ function bindCompliancePage() {
       if (!checkUnion('ages', CMP_AGES, '年龄')) return;
       if (!checkUnion('channels', CMP_CHANNELS, '渠道')) return;
 
-      toast('校验通过，合规控制配置已保存（已覆盖全部时段与维度）');
+      toast('校验通过，合规控制配置已保存（全覆盖且无重叠冲突）');
     }
   });
   root.addEventListener('change', function (e) {
@@ -3883,7 +3907,7 @@ const reviewNotes = {
     ['生效时间与跨天时段', '支持多选周一至周日并配置 24 小时制起止时间（支持跨午夜时段如 20:00 至 08:00），卡片标题自动汇总当前时段摘要。'],
     ['添加日期（多时段）', '点击「＋ 添加日期」可追加多条生效时间配置；配置 2 条及以上时右侧出现红色删除按钮。'],
     ['平台 / 年龄 / 渠道多选', '合规配置与激进配置共用相同的三组维度枚举（4 平台、6 年龄段、7 渠道），支持单选及一键全选/清空。'],
-    ['保存全覆盖校验', '原分散的合规版本配置弃用，统一由本页控制。保存时校验「合规配置 + 激进配置」必须覆盖全部 7×24 小时时段及全部平台、年龄、渠道，任一项有遗漏则阻止保存并提示具体缺失项。']
+    ['保存全覆盖与禁止重叠校验', '原分散的合规版本配置弃用，统一由本页控制。保存时同时校验：①「合规配置 + 激进配置」必须覆盖全部 7×24 小时及全部平台、年龄、渠道；② 禁止同一时段+平台+年龄+渠道同时命中两套配置（存在重叠即阻止保存并报错）。']
   ],
   abTest: [
     ['AB 测试配置', '运营配置 → 资源位配置 → AB 测试配置。支持新建 A/B 实验分步表单、草稿保存与实验列表展示。']
