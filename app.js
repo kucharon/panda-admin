@@ -2110,6 +2110,7 @@ const CHALLENGES = [
     coverImg: chgMockImg('0元免费得12个月会员', '连续5天产出睡眠报告即可返现', '#0f9f9f', '#1d4ed8', 320, 160),
     status: 'on',
     page: {
+      ruleImg: chgMockImg('活动规则', '挑战期规则说明与返现须知', '#f97316', '#ea580c', 360, 140),
       heroImg: chgMockImg('0元免费得12个月会员', '10天内连续打卡5天 · 达标全额返', '#0ea5a5', '#2563eb', 360, 210),
       skus: [
         { skuId: '5198', img: chgMockImg('12个月超级会员 · ¥168', '打卡成功全额返现 · 性价比最高', '#f59e0b', '#ea580c', 320, 110) },
@@ -2651,6 +2652,7 @@ function openChallengeRuleModal(id) {
             coverImg: state.coverImg,
             status: 'off',
             page: {
+              ruleImg: '',
               heroImg: '',
               skus: [{ skuId: '', img: '' }],
               detailImgs: [],
@@ -2705,6 +2707,9 @@ function openChallengePageModal(id) {
 
   const pgBanner = locked ? '<div class="chg-readonly-banner">当前挑战赛处于「已上架」状态，仅支持查看，不可保存。如需修改请先在列表点击「下架」。</div>' : '';
   const body = pgBanner + '<div class="form' + (locked ? ' chg-readonly-scope' : '') + '" id="chgPageForm">' +
+    '<div class="form-item" data-field="pgRule"><label class="label">活动规则</label><div class="ctrl">' +
+      '<div class="chg-upload-grid" id="pgRuleWrap">' + chgUploadTileHTML(p.ruleImg, { label: '上传活动规则图' }) + '</div>' +
+    '</div></div>' +
     '<div class="form-item" data-field="pgHero"><label class="label">头图</label><div class="ctrl">' +
       '<div class="chg-upload-grid" id="pgHeroWrap">' + chgUploadTileHTML(p.heroImg, { label: '上传头图' }) + '</div>' +
     '</div></div>' +
@@ -2742,6 +2747,7 @@ function openChallengePageModal(id) {
       if (locked) return;
       const form = $('#chgPageForm');
       function refreshAll() {
+        $('#pgRuleWrap').innerHTML = chgUploadTileHTML(p.ruleImg, { label: '上传活动规则图' });
         $('#pgHeroWrap').innerHTML = chgUploadTileHTML(p.heroImg, { label: '上传头图' });
         $('#pgSkuList').innerHTML = renderSkuCards(p.skus, 'sku');
         $('#pgDetailWrap').innerHTML = renderDetailGrid();
@@ -2786,6 +2792,13 @@ function openChallengePageModal(id) {
             UI.modal.dirty = true;
             refreshAll();
           }
+          return;
+        }
+        if (e.target.closest('#pgRuleWrap [data-chg-clear]')) {
+          p.ruleImg = ''; UI.modal.dirty = true; refreshAll(); return;
+        }
+        if (e.target.closest('#pgRuleWrap [data-chg-pick]')) {
+          pickLocalImage(function (src) { p.ruleImg = src; UI.modal.dirty = true; refreshAll(); });
           return;
         }
         if (e.target.closest('#pgHeroWrap [data-chg-clear]')) {
