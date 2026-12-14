@@ -278,6 +278,7 @@ const UI = {
   rankPreview: { tab: 'home', page: 0 },
   mr: { page: 1, filter: { orderNo: '', uid: '', status: 'open' } },
   challenge: { page: 1, filter: { id: '', title: '', status: '' } },
+  obStrategy: { env: 'online', filter: { obType: '', userType: '', age: '', status: '', id: '', name: '', platform: '', channel: '' } },
   modal: null
 };
 
@@ -329,6 +330,8 @@ const SIDE_MENU = [
   { key: 'ops', label: '运营配置', icon: 'megaphone', open: true, children: [
     { key: 'challengeConfig', label: '挑战赛配置', icon: 'trophy' },
     { key: 'complianceControl', label: '合规控制', icon: 'shield' },
+    { key: 'orderPopupCompliance', label: '下单弹窗合规控制', icon: 'shield' },
+    { key: 'obStrategyConfig', label: 'OB 策略配置', icon: 'grid' },
     { key: 'abTest', label: 'AB 测试配置', icon: 'chart' }
   ] },
   { key: 'stats', label: '数据统计', icon: 'chart' },
@@ -355,6 +358,8 @@ const PAGES = {
   orderUnpaid: { tab: '下单未成单用户列表', crumb: ['主页', '订单管理', '下单未成单用户列表'], placeholder: '下单未成单用户列表', note: '沿用现网列表，本期不修改。' },
   challengeConfig: { tab: '挑战赛配置', crumb: ['主页', '运营配置', '挑战赛配置'] },
   complianceControl: { tab: '合规控制', crumb: ['主页', '运营配置', '合规控制'] },
+  orderPopupCompliance: { tab: '下单弹窗合规控制', crumb: ['主页', '运营配置', '下单弹窗合规控制'] },
+  obStrategyConfig: { tab: 'OB 策略配置', crumb: ['主页', '运营配置', 'OB配置', 'OB 策略配置'] },
   abTest: { tab: 'AB 测试配置', crumb: ['主页', '运营配置', 'AB 测试配置'] },
   sleepRecord: { tab: '用户睡眠监测记录', crumb: ['主页', '用户管理', '用户睡眠监测记录'] }
 };
@@ -430,6 +435,8 @@ function renderPage() {
   else if (key === 'orderManualRefund') slot.innerHTML = manualRefundPageHTML();
   else if (key === 'challengeConfig') slot.innerHTML = challengePageHTML();
   else if (key === 'complianceControl') slot.innerHTML = compliancePageHTML();
+  else if (key === 'orderPopupCompliance') slot.innerHTML = orderPopupCompliancePageHTML();
+  else if (key === 'obStrategyConfig') slot.innerHTML = obStrategyPageHTML();
   else if (key === 'abTest' || key === 'sleepRecord') slot.innerHTML = embedPageHTML(key);
   else slot.innerHTML = placeholderHTML(PAGES[key].placeholder, PAGES[key].note);
   slot.scrollTop = 0;
@@ -440,6 +447,8 @@ function renderPage() {
   if (key === 'orderManualRefund') bindManualRefundPage();
   if (key === 'challengeConfig') bindChallengePage();
   if (key === 'complianceControl') bindCompliancePage();
+  if (key === 'orderPopupCompliance') bindOrderPopupCompliancePage();
+  if (key === 'obStrategyConfig') bindObStrategyPage();
   renderReviewNotes();
 }
 function placeholderHTML(name, note) {
@@ -3511,6 +3520,935 @@ function bindCompliancePage() {
 }
 
 /* =========================================================
+   运营配置 · 下单弹窗合规控制（仅合规时间配置 + 服务端只读文案示例）
+   ========================================================= */
+function defaultOrderPopupCompliance() {
+  return {
+    times: [
+      { days: [1, 2, 3, 4, 5], start: '08:00', end: '20:00' }
+    ]
+  };
+}
+let ORDER_POPUP_CMP = defaultOrderPopupCompliance();
+
+function orderPopupCompliancePageHTML() {
+  const times = ORDER_POPUP_CMP.times || [];
+  const summary = times.length
+    ? times.map(function (t) { return cmpFormatDays(t.days) + ' ' + t.start + '-' + t.end; }).join('，')
+    : '未配置合规时段（全天自动展示激进文案）';
+
+  const timeRowsHTML = times.length ? times.map(function (t, idx) {
+    const startOpts = CMP_TIME_OPTS.slice(0, -1).map(function (v) {
+      return '<option value="' + v + '"' + (t.start === v ? ' selected' : '') + '>' + v + '</option>';
+    }).join('');
+    const endOpts = CMP_TIME_OPTS.map(function (v) {
+      return '<option value="' + v + '"' + (t.end === v ? ' selected' : '') + '>' + v + '</option>';
+    }).join('');
+    return '<div class="cmp-time-row">' +
+      '<div class="cmp-week-group">' +
+        CMP_DAYS.map(function (d) {
+          const active = t.days.indexOf(d.v) >= 0;
+          return '<button type="button" class="cmp-day-chip' + (active ? ' active' : '') + '" data-opc-day="' + idx + '" data-day="' + d.v + '">' + d.l + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="cmp-time-range">' +
+        '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="start">' + startOpts + '</select>' +
+        '<span class="cmp-time-sep">至</span>' +
+        '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="end">' + endOpts + '</select>' +
+      '</div>' +
+      '<button type="button" class="chg-del-round" title="删除该时段" data-opc-del="' + idx + '">✕</button>' +
+    '</div>';
+  }).join('') : '<div class="opc-empty-time">当前未配置任何合规生效时间段：所有时段将自动展示下方「激进版下单弹窗文案」。点击「＋ 添加日期」可配置合规生效时段。</div>';
+
+  return '<div class="page" id="opcPage">' +
+    '<div class="cmp-card">' +
+      '<div class="cmp-card-head">' +
+        '<div class="cmp-card-title">' +
+          '<span class="bar"></span>' +
+          '<span>合规配置</span>' +
+          '<span class="cmp-summary" id="opcSummary">' + esc(summary) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cmp-card-body"><div class="form" style="padding:2px 0">' +
+        '<div class="form-item" id="opc-time-row">' +
+          '<label class="label">生效时间</label>' +
+          '<div class="ctrl">' +
+            '<div class="cmp-time-list">' + timeRowsHTML + '</div>' +
+            '<div style="margin-top:4px">' +
+              '<button type="button" class="btn sm" id="opcAddBtn" data-opc-add="1">＋ 添加日期</button>' +
+              '<span class="hint" style="margin-left:10px">仅配置合规文案生效时间（24 小时制）；未配置或非命中时段自动展示激进文案</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>' +
+    '</div>' +
+
+    '<div class="cmp-card" id="opcSampleCard">' +
+      '<div class="cmp-card-head">' +
+        '<div class="cmp-card-title">' +
+          '<span class="bar aggressive"></span>' +
+          '<span>下单弹窗文案示例</span>' +
+          '<span class="tag tag-gray">服务端取值 · 只读不可修改</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cmp-card-body">' +
+        '<div class="opc-readonly-grid">' +
+          '<div class="opc-sample-box">' +
+            '<div class="opc-sample-head">' +
+              '<span class="opc-sample-title">合规版下单弹窗文案</span>' +
+              '<span class="tag tag-teal">命中上方合规时段展示</span>' +
+            '</div>' +
+            '<div class="opc-sample-row"><b>VIP 包年（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 365 天自动从支付账户扣款 98 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
+            '<div class="opc-sample-row"><b>VIP 包月（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 31 天自动从支付账户扣款 48 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
+          '</div>' +
+          '<div class="opc-sample-box">' +
+            '<div class="opc-sample-head">' +
+              '<span class="opc-sample-title">激进版下单弹窗文案</span>' +
+              '<span class="tag tag-orange">未配置 / 非合规时段自动展示</span>' +
+            '</div>' +
+            '<div class="opc-sample-row"><b>通用自动续订套餐（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。</div>' +
+            '<div class="hint" style="margin-top:2px">※ 以上文案内容由服务端统一维护与下发，本页仅作只读预览，不支持后台编辑修改。</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="cmp-footer-bar">' +
+      '<button type="button" class="btn primary" id="opcSaveBtn" data-opc-save="1">保存配置</button>' +
+      '<button type="button" class="btn" data-opc-clear="1">清空时段（全天激进）</button>' +
+      '<button type="button" class="btn" data-opc-reset="1">恢复默认示例</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function bindOrderPopupCompliancePage() {
+  const root = $('#opcPage');
+  if (!root) return;
+  root.addEventListener('click', function (e) {
+    const dayBtn = e.target.closest('[data-opc-day]');
+    if (dayBtn) {
+      const idx = Number(dayBtn.dataset.opcDay);
+      const day = Number(dayBtn.dataset.day);
+      const arr = ORDER_POPUP_CMP.times[idx].days;
+      const pos = arr.indexOf(day);
+      if (pos >= 0) arr.splice(pos, 1); else arr.push(day);
+      renderPage();
+      return;
+    }
+    if (e.target.closest('[data-opc-add]')) {
+      ORDER_POPUP_CMP.times.push({ days: [1, 2, 3, 4, 5], start: '08:00', end: '20:00' });
+      renderPage();
+      return;
+    }
+    const delBtn = e.target.closest('[data-opc-del]');
+    if (delBtn) {
+      ORDER_POPUP_CMP.times.splice(Number(delBtn.dataset.opcDel), 1);
+      renderPage();
+      return;
+    }
+    if (e.target.closest('[data-opc-clear]')) {
+      ORDER_POPUP_CMP.times = [];
+      renderPage();
+      toast('已清空合规时段，保存后全天将自动展示激进文案', 'info');
+      return;
+    }
+    if (e.target.closest('[data-opc-reset]')) {
+      ORDER_POPUP_CMP = defaultOrderPopupCompliance();
+      renderPage();
+      toast('已恢复默认合规时段示例', 'info');
+      return;
+    }
+    if (e.target.closest('[data-opc-save]')) {
+      const times = ORDER_POPUP_CMP.times || [];
+      for (let i = 0; i < times.length; i++) {
+        if (!times[i].days || !times[i].days.length) {
+          toast('第 ' + (i + 1) + ' 条生效时间请至少选择一天（周一至周日），或删除该行', 'error');
+          return;
+        }
+      }
+      toast(times.length
+        ? '下单弹窗合规时段已保存（命中时段展示合规文案，其余时段自动展示激进文案）'
+        : '已保存：当前未配置合规时段，全天自动展示激进文案');
+    }
+  });
+  root.addEventListener('change', function (e) {
+    const tSel = e.target.closest('[data-opc-time]');
+    if (tSel) {
+      const idx = Number(tSel.dataset.opcTime);
+      const bound = tSel.dataset.bound;
+      ORDER_POPUP_CMP.times[idx][bound] = tSel.value;
+      const sum = $('#opcSummary');
+      if (sum) {
+        sum.textContent = ORDER_POPUP_CMP.times.map(function (t) {
+          return cmpFormatDays(t.days) + ' ' + t.start + '-' + t.end;
+        }).join('，');
+      }
+    }
+  });
+}
+
+/* =========================================================
+   运营配置 · OB 策略配置（含问卷目标按平台分组多选 · 方案一）
+   ========================================================= */
+const OB_PLATFORMS = ['ios', '华为', '安卓其他', '鸿蒙'];
+const OB_USERS = ['新增用户', '沉默用户'];
+const OB_CHANNELS = ['自然', '今日头条', '快手', '广点通', '百度', '网易', '小红书'];
+const OB_AGES = ['18岁以下', '18-24', '25-30', '31-40', '40-50', '50岁以上'];
+
+// 各平台当前生效的问卷目标选项（底层按 platform:goal_id 存，不按中文文案匹配）
+const OB_PLATFORM_GOALS = {
+  ios: [
+    { id: 'ios:1', label: '快速入睡' },
+    { id: 'ios:2', label: '告别失眠' },
+    { id: 'ios:3', label: '睡眠健康管理' },
+    { id: 'ios:4', label: '调整作息' },
+    { id: 'ios:5', label: '提升精力效能' },
+    { id: 'ios:6', label: '心理与情绪平衡' }
+  ],
+  '华为': [
+    { id: 'huawei:1', label: '快速入睡' },
+    { id: 'huawei:2', label: '恢复精力' },
+    { id: 'huawei:3', label: '告别失眠' },
+    { id: 'huawei:4', label: '缓解焦虑' }
+  ],
+  '安卓其他': [
+    { id: 'android:1', label: '快速入睡' },
+    { id: 'android:2', label: '恢复精力' },
+    { id: 'android:3', label: '告别失眠' },
+    { id: 'android:4', label: '缓解焦虑' }
+  ],
+  '鸿蒙': [
+    { id: 'ohos:1', label: '改善睡眠质量' },
+    { id: 'ohos:2', label: '快速入睡' },
+    { id: 'ohos:3', label: '缓解压力' },
+    { id: 'ohos:4', label: '追踪睡眠状态' }
+  ]
+};
+
+const OB_SUB_PAGE_POOL = [
+  { id: '406', label: '406 · 梦话鼾声【当日新增非会】iOS24+ 98/48' },
+  { id: '405', label: '405 · (实验组) 任务闹钟 华为&安卓24+' },
+  { id: '404', label: '404 · (实验组) 任务闹钟 华为&安卓24-' },
+  { id: '403', label: '403 · 梦话鼾声【当日新增非会】安卓24- 88/48' },
+  { id: '401', label: '401 · 梦话鼾声【当日新增非会】安卓24+ 98/48' },
+  { id: '400', label: '400 · 梦话鼾声【当日新增非会】鸿蒙24+ 98/48' },
+  { id: '399', label: '399 · 梦话鼾声【当日新增非会】鸿蒙24- 88/48' }
+];
+
+const OB_CANCEL_POOL = [
+  { id: '102', label: '102 · 通用一次挽留（包年降价）' },
+  { id: '105', label: '105 · 快速入睡专属挽留弹窗' },
+  { id: '108', label: '108 · 二次挽留（满减券）' },
+  { id: '112', label: '112 · 鸿蒙专属挽留弹窗' }
+];
+
+const OB_SECOND_OB_POOL = [
+  { id: '', label: '不配置二次OB' },
+  { id: '501', label: '501 · 二次OB-低价包年挽回页' },
+  { id: '502', label: '502 · 二次OB-7天挑战赛转化页' }
+];
+
+const OB_SENSOR_KEYS = [
+  'strategy_test_group_huawei_name_1', 'strategy_test_group_huawei_name_2', 'strategy_test_group_huawei_name_3',
+  'strategy_test_group_ios_name_1', 'strategy_test_group_ios_name_2', 'strategy_test_group_ios_name_3',
+  'strategy_test_group_android_name_1', 'strategy_test_group_android_name_2', 'strategy_test_group_android_name_3'
+];
+
+function obGoalLabel(gid) {
+  const keys = Object.keys(OB_PLATFORM_GOALS);
+  for (let i = 0; i < keys.length; i++) {
+    const plat = keys[i];
+    const hit = OB_PLATFORM_GOALS[plat].find(function (g) { return g.id === gid; });
+    if (hit) return plat + '·' + hit.label;
+  }
+  return gid;
+}
+
+let obCfgIdSeed = 416;
+const OB_CONFIGS = [
+  {
+    id: 415,
+    env: 'online',
+    obType: '旧OB',
+    name: '【当日新增非会】iOS 24+ 多目标定制示例',
+    desc: '同一条OB配置内按问卷目标拆分子策略，未覆盖目标自动走不限目标（线上版）',
+    users: ['新增用户'],
+    platforms: ['ios'],
+    channels: ['自然', '今日头条', '快手', '广点通'],
+    ages: ['25-30', '31-40', '40-50', '50岁以上'],
+    status: 'on',
+    strategies: [
+      {
+        name: '线上通用兜底策略',
+        desc: '未单独配置的目标自动命中此策略',
+        goalMode: 'all',
+        goalIds: [],
+        isExp: '否',
+        sensorKey: '',
+        rate: 100,
+        secondOb: '501',
+        subPageId: '406',
+        cancel1Id: '102',
+        cancel2Id: '108',
+        paySwitch: '先支付，后签约',
+        expSecondOb: '',
+        expSubPageId: '',
+        expCancel1Id: '',
+        expCancel2Id: '',
+        expPaySwitch: '先支付，后签约'
+      },
+      {
+        name: '助眠类目标专属策略（含AB）',
+        desc: '快速入睡 + 告别失眠共用专属订阅页并做实验',
+        goalMode: 'specific',
+        goalIds: ['ios:1', 'ios:2'],
+        isExp: '是',
+        sensorKey: 'strategy_test_group_ios_name_1',
+        rate: 100,
+        secondOb: '501',
+        subPageId: '406',
+        cancel1Id: '105',
+        cancel2Id: '108',
+        paySwitch: '先支付，后签约',
+        expSecondOb: '502',
+        expSubPageId: '405',
+        expCancel1Id: '105',
+        expCancel2Id: '108',
+        expPaySwitch: '先签约，后支付'
+      }
+    ]
+  },
+  {
+    id: 414,
+    env: 'online',
+    obType: '旧OB',
+    name: '（线上）任务闹钟 华为&安卓24+',
+    desc: '多平台合配示例：同时选华为+安卓其他，策略内可按平台分组勾目标',
+    users: ['新增用户'],
+    platforms: ['华为', '安卓其他'],
+    channels: ['自然', '今日头条', '快手', '广点通'],
+    ages: ['25-30', '31-40', '40-50', '50岁以上'],
+    status: 'on',
+    strategies: [
+      {
+        name: '通用线上版（老策略兼容）',
+        desc: '存量老策略默认不限目标，无需迁移',
+        goalMode: 'all',
+        goalIds: [],
+        isExp: '否',
+        sensorKey: '',
+        rate: 100,
+        secondOb: '',
+        subPageId: '401',
+        cancel1Id: '102',
+        cancel2Id: '108',
+        paySwitch: '先支付，后签约',
+        expSecondOb: '',
+        expSubPageId: '',
+        expCancel1Id: '',
+        expCancel2Id: '',
+        expPaySwitch: '先支付，后签约'
+      }
+    ]
+  },
+  {
+    id: 403,
+    env: 'online',
+    obType: '旧OB',
+    name: '梦话鼾声【当日新增】鸿蒙 24+',
+    desc: '鸿蒙独立问卷目标示例',
+    users: ['新增用户'],
+    platforms: ['鸿蒙'],
+    channels: ['自然', '今日头条', '快手', '广点通'],
+    ages: ['25-30', '31-40', '40-50', '50岁以上'],
+    status: 'off',
+    strategies: [
+      {
+        name: '鸿蒙改善睡眠专属',
+        desc: '',
+        goalMode: 'specific',
+        goalIds: ['ohos:1', 'ohos:2'],
+        isExp: '否',
+        sensorKey: '',
+        rate: 100,
+        secondOb: '',
+        subPageId: '400',
+        cancel1Id: '112',
+        cancel2Id: '108',
+        paySwitch: '先支付，后签约',
+        expSecondOb: '',
+        expSubPageId: '',
+        expCancel1Id: '',
+        expCancel2Id: '',
+        expPaySwitch: '先支付，后签约'
+      }
+    ]
+  }
+];
+
+function obFiltered() {
+  const st = UI.obStrategy;
+  const f = st.filter;
+  return OB_CONFIGS.filter(function (c) {
+    if (c.env !== st.env) return false;
+    if (f.obType && c.obType !== f.obType) return false;
+    if (f.userType && c.users.indexOf(f.userType) < 0) return false;
+    if (f.age && c.ages.indexOf(f.age) < 0) return false;
+    if (f.status && c.status !== f.status) return false;
+    if (f.id && String(c.id).indexOf(f.id.trim()) < 0) return false;
+    if (f.name && c.name.toLowerCase().indexOf(f.name.trim().toLowerCase()) < 0) return false;
+    if (f.platform && c.platforms.indexOf(f.platform) < 0) return false;
+    if (f.channel && c.channels.indexOf(f.channel) < 0) return false;
+    return true;
+  });
+}
+
+function obGoalSummaryBadge(cfg) {
+  const goalSet = [];
+  let hasAll = false;
+  (cfg.strategies || []).forEach(function (s) {
+    if (s.goalMode === 'all' || !s.goalIds || !s.goalIds.length) hasAll = true;
+    else s.goalIds.forEach(function (g) { if (goalSet.indexOf(g) < 0) goalSet.push(g); });
+  });
+  if (!goalSet.length) return '<span class="tag tag-gray">不限（线上通用）</span>';
+  return '<div style="display:flex;flex-wrap:wrap;gap:4px">' +
+    '<span class="tag tag-teal">已配 ' + goalSet.length + ' 个目标</span>' +
+    (hasAll ? '<span class="tag tag-green">含线上兜底</span>' : '<span class="tag tag-orange">未配线上兜底</span>') +
+  '</div>';
+}
+
+function obStrategyPageHTML() {
+  const st = UI.obStrategy;
+  const f = st.filter;
+  const list = obFiltered();
+  const rows = list.length ? list.map(function (c) {
+    const statusTag = c.status === 'on'
+      ? '<span class="tag tag-green">上线</span>'
+      : '<span class="tag tag-gray">已下线</span>';
+    const toggleBtn = c.status === 'on'
+      ? '<button type="button" class="op-link danger" data-ob-toggle="' + c.id + '">下架</button>'
+      : '<button type="button" class="op-link success" data-ob-toggle="' + c.id + '">上架</button>';
+    return '<tr>' +
+      '<td class="col-center"><b>' + c.id + '</b></td>' +
+      '<td>' + esc(c.obType) + '</td>' +
+      '<td><div>' + esc(c.name) + '</div>' + (c.desc ? '<div class="chg-title-sub">' + esc(c.desc) + '</div>' : '') + '</td>' +
+      '<td>' + esc(c.users.join(' ')) + '</td>' +
+      '<td>' + esc(c.platforms.join(' ')) + '</td>' +
+      '<td>' + esc(c.channels.join(' ')) + '</td>' +
+      '<td>' + esc(c.ages.join(' ')) + '</td>' +
+      '<td>' + obGoalSummaryBadge(c) + '</td>' +
+      '<td class="col-center">' + statusTag + '</td>' +
+      '<td><div class="chg-ops">' +
+        '<button type="button" class="btn sm" data-ob-view="' + c.id + '">查看策略</button>' +
+        '<button type="button" class="op-link" data-ob-edit="' + c.id + '">修改</button>' +
+        toggleBtn +
+        '<button type="button" class="op-link" data-ob-copy="' + c.id + '">复制</button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="10" style="text-align:center;color:#98a2b3;padding:36px 0">暂无符合条件的 OB 策略配置</td></tr>';
+
+  return '<div class="page" id="obStrategyPage">' +
+    '<div class="ob-env-tabs">' +
+      '<button type="button" class="ob-env-btn' + (st.env === 'online' ? ' active' : '') + '" data-ob-env="online">正式</button>' +
+      '<button type="button" class="ob-env-btn' + (st.env === 'test' ? ' active' : '') + '" data-ob-env="test">测试</button>' +
+    '</div>' +
+    '<div class="query-card">' +
+      '<div class="q-item"><select class="sel" id="ob-f-type" style="width:110px"><option value="">全部OB</option><option value="旧OB"' + (f.obType === '旧OB' ? ' selected' : '') + '>旧OB</option><option value="二次OB"' + (f.obType === '二次OB' ? ' selected' : '') + '>二次OB</option></select></div>' +
+      '<div class="q-item"><select class="sel" id="ob-f-user" style="width:115px"><option value="">选择用户</option>' + OB_USERS.map(function (u) { return '<option value="' + u + '"' + (f.userType === u ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div>' +
+      '<div class="q-item"><select class="sel" id="ob-f-age" style="width:115px"><option value="">选择年龄</option>' + OB_AGES.map(function (a) { return '<option value="' + a + '"' + (f.age === a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div>' +
+      '<div class="q-item"><select class="sel" id="ob-f-status" style="width:115px"><option value="">选择上线状态</option><option value="on"' + (f.status === 'on' ? ' selected' : '') + '>上线</option><option value="off"' + (f.status === 'off' ? ' selected' : '') + '>已下线</option></select></div>' +
+      '<div class="q-item"><input class="inp" id="ob-f-id" placeholder="ob配置ID" value="' + esc(f.id) + '" style="width:110px"></div>' +
+      '<div class="q-item"><input class="inp" id="ob-f-name" placeholder="ob配置名称" value="' + esc(f.name) + '" style="width:160px"></div>' +
+      '<div class="q-item"><select class="sel" id="ob-f-plat" style="width:115px"><option value="">选择平台</option>' + OB_PLATFORMS.map(function (p) { return '<option value="' + p + '"' + (f.platform === p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div>' +
+      '<div class="q-item"><select class="sel" id="ob-f-chan" style="width:115px"><option value="">选择渠道</option>' + OB_CHANNELS.map(function (ch) { return '<option value="' + ch + '"' + (f.channel === ch ? ' selected' : '') + '>' + ch + '</option>'; }).join('') + '</select></div>' +
+      '<div class="q-actions">' +
+        '<button type="button" class="btn primary" id="obSearchBtn" data-ob-search="1">搜索</button>' +
+        '<button type="button" class="btn" data-ob-reset="1">重置</button>' +
+        '<button type="button" class="btn primary" id="obAddBtn" data-ob-add="1">＋ 添加</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><div class="card-title"><span class="bar"></span>OB 策略配置列表 <span class="card-sub">共 ' + list.length + ' 条 · 同一条 OB 配置内支持按所选平台分组配置多个问卷目标策略（方案一）</span></div></div>' +
+      '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
+        '<col style="width:68px"><col style="width:68px"><col style="width:185px"><col style="width:82px"><col style="width:96px">' +
+        '<col style="width:140px"><col style="width:140px"><col style="width:130px"><col style="width:72px"><col style="width:190px">' +
+      '</colgroup>' +
+      '<thead><tr><th class="col-center">ob配置ID</th><th>OB展示</th><th>ob配置名称</th><th>用户</th><th>平台</th><th>渠道</th><th>年龄</th><th>问卷目标</th><th class="col-center">上线状态</th><th>操作</th></tr></thead>' +
+      '<tbody id="obTbody">' + rows + '</tbody></table></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function bindObStrategyPage() {
+  const root = $('#obStrategyPage');
+  if (!root) return;
+  root.addEventListener('click', function (e) {
+    const envBtn = e.target.closest('[data-ob-env]');
+    if (envBtn) { UI.obStrategy.env = envBtn.dataset.obEnv; renderPage(); return; }
+    if (e.target.closest('[data-ob-search]')) {
+      UI.obStrategy.filter = {
+        obType: ($('#ob-f-type') || {}).value || '',
+        userType: ($('#ob-f-user') || {}).value || '',
+        age: ($('#ob-f-age') || {}).value || '',
+        status: ($('#ob-f-status') || {}).value || '',
+        id: ($('#ob-f-id') || {}).value || '',
+        name: ($('#ob-f-name') || {}).value || '',
+        platform: ($('#ob-f-plat') || {}).value || '',
+        channel: ($('#ob-f-chan') || {}).value || ''
+      };
+      renderPage();
+      toast('筛选完成，共 ' + obFiltered().length + ' 条', 'info');
+      return;
+    }
+    if (e.target.closest('[data-ob-reset]')) {
+      UI.obStrategy.filter = { obType: '', userType: '', age: '', status: '', id: '', name: '', platform: '', channel: '' };
+      renderPage();
+      return;
+    }
+    if (e.target.closest('[data-ob-add]')) { openObConfigModal(null); return; }
+    const editBtn = e.target.closest('[data-ob-edit]');
+    if (editBtn) { openObConfigModal(Number(editBtn.dataset.obEdit)); return; }
+    const viewBtn = e.target.closest('[data-ob-view]');
+    if (viewBtn) { openObViewStrategiesModal(Number(viewBtn.dataset.obView)); return; }
+    const copyBtn = e.target.closest('[data-ob-copy]');
+    if (copyBtn) {
+      const src = OB_CONFIGS.find(function (x) { return x.id === Number(copyBtn.dataset.obCopy); });
+      if (src) {
+        const clone = JSON.parse(JSON.stringify(src));
+        clone.id = obCfgIdSeed++;
+        clone.name = src.name + '（副本）';
+        clone.status = 'off';
+        OB_CONFIGS.unshift(clone);
+        renderPage();
+        toast('已复制为 OB 配置 ID ' + clone.id);
+      }
+      return;
+    }
+    const togBtn = e.target.closest('[data-ob-toggle]');
+    if (togBtn) {
+      const target = OB_CONFIGS.find(function (x) { return x.id === Number(togBtn.dataset.obToggle); });
+      if (target) {
+        target.status = target.status === 'on' ? 'off' : 'on';
+        renderPage();
+        toast('OB 配置 ID ' + target.id + ' 已' + (target.status === 'on' ? '上架' : '下架'));
+      }
+    }
+  });
+}
+
+function obRenderSubStrategyRows(strategies, readonly) {
+  if (!strategies.length) {
+    return '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:20px">暂未添加策略，请点击上方「＋ 添加策略」</td></tr>';
+  }
+  return strategies.map(function (s, idx) {
+    const goalHTML = (s.goalMode === 'all' || !s.goalIds || !s.goalIds.length)
+      ? '<span class="tag tag-gray">不限目标（线上版）</span>'
+      : '<div style="display:flex;flex-wrap:wrap;gap:4px">' + s.goalIds.map(function (g) {
+          return '<span class="tag tag-teal">' + esc(obGoalLabel(g)) + '</span>';
+        }).join('') + '</div>';
+    const subTxt = s.isExp === '是'
+      ? ('线上:' + esc(s.subPageId || '-') + ' / 实验:' + esc(s.expSubPageId || '-'))
+      : esc(s.subPageId || '-');
+    const cancelTxt = '1次:' + esc(s.cancel1Id || '-') + ' / 2次:' + esc(s.cancel2Id || '-');
+    return '<tr>' +
+      '<td>' + goalHTML + '</td>' +
+      '<td><b>' + esc(s.name) + '</b>' + (s.desc ? '<div class="chg-title-sub">' + esc(s.desc) + '</div>' : '') + '</td>' +
+      '<td>' + (s.isExp === '是' ? '<span class="tag tag-blue">是</span>' : '<span class="tag tag-gray">否</span>') + '</td>' +
+      '<td>' + esc(s.rate) + '%</td>' +
+      '<td>' + subTxt + '</td>' +
+      '<td>' + cancelTxt + '</td>' +
+      '<td>' + (readonly ? '<span style="color:#98a2b3">只读</span>' :
+        '<div class="chg-ops"><button type="button" class="op-link" data-ob-sub-edit="' + idx + '">编辑</button>' +
+        '<button type="button" class="op-link danger" data-ob-sub-del="' + idx + '">删除</button></div>') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function openObViewStrategiesModal(id) {
+  const item = OB_CONFIGS.find(function (c) { return c.id === id; });
+  if (!item) return;
+  openModal({
+    title: '查看策略 · ' + item.name + '（ID ' + item.id + '）',
+    wide: true,
+    ctx: { type: 'obView', id: item.id },
+    body: '<div style="margin:10px 0 12px;font-size:12.5px;color:#4a5563">平台：<b>' + esc(item.platforms.join('、')) + '</b> ｜ 用户：' + esc(item.users.join('、')) + ' ｜ 年龄：' + esc(item.ages.join('、')) + '</div>' +
+      '<table class="ob-sub-table"><thead><tr><th style="width:220px">适用目标</th><th>策略名称</th><th style="width:68px">实验</th><th style="width:72px">流量</th><th style="width:130px">订阅页ID</th><th style="width:130px">挽留页ID</th><th style="width:64px">状态</th></tr></thead>' +
+      '<tbody>' + obRenderSubStrategyRows(item.strategies || [], true) + '</tbody></table>',
+    footer: '<button type="button" class="btn primary" data-act="modal-close">关闭</button>'
+  });
+}
+
+function openObConfigModal(id) {
+  const existing = id ? OB_CONFIGS.find(function (c) { return c.id === id; }) : null;
+  const state = existing ? JSON.parse(JSON.stringify(existing)) : {
+    id: null,
+    env: UI.obStrategy.env,
+    obType: '旧OB',
+    name: '',
+    desc: '',
+    users: ['新增用户'],
+    platforms: ['ios'],
+    channels: ['自然', '今日头条', '快手', '广点通'],
+    ages: ['25-30', '31-40', '40-50', '50岁以上'],
+    status: 'off',
+    strategies: []
+  };
+
+  // 子视图状态：null 表示在「图四：OB配置主表单」，否则为 { idx: number|null, draft: {...} } 表示在「图五/图六：添加策略」
+  let subView = null;
+
+  function calcUsedRate(goalKey, excludeIdx) {
+    let sum = 0;
+    state.strategies.forEach(function (s, i) {
+      if (i === excludeIdx) return;
+      if (goalKey === '__ALL__') {
+        if (s.goalMode === 'all' || !s.goalIds || !s.goalIds.length) sum += Number(s.rate) || 0;
+      } else {
+        if (s.goalMode === 'specific' && (s.goalIds || []).indexOf(goalKey) >= 0) sum += Number(s.rate) || 0;
+      }
+    });
+    return sum;
+  }
+
+  function checkRowHTML(field, label, options, selected) {
+    const allChecked = selected.length === options.length;
+    return '<div class="form-item" data-field="ob_' + field + '"><label class="label req">' + label + '</label><div class="ctrl"><div class="cmp-check-wrap">' +
+      '<label class="cmp-check-item"><input type="checkbox" data-ob-all="' + field + '"' + (allChecked ? ' checked' : '') + '> 全选</label>' +
+      options.map(function (opt) {
+        return '<label class="cmp-check-item"><input type="checkbox" data-ob-chk="' + field + '" value="' + esc(opt) + '"' + (selected.indexOf(opt) >= 0 ? ' checked' : '') + '> ' + esc(opt) + '</label>';
+      }).join('') +
+    '</div></div></div>';
+  }
+
+  function renderMainForm() {
+    return '<div class="form" id="obMainForm">' +
+      '<div class="form-item"><label class="label req">ob配置名称</label><div class="ctrl"><input class="inp" id="ob-m-name" placeholder="请输入" value="' + esc(state.name) + '"></div></div>' +
+      '<div class="form-item"><label class="label">详情描述</label><div class="ctrl"><textarea class="inp" id="ob-m-desc" rows="2" placeholder="请输入" style="height:auto;padding:8px 10px">' + esc(state.desc) + '</textarea></div></div>' +
+      '<div class="form-item"><label class="label">选择ob</label><div class="ctrl"><div class="radio-group">' +
+        ['旧OB', '二次OB'].map(function (o) { return '<label class="radio"><input type="radio" name="ob-m-type" value="' + o + '"' + (state.obType === o ? ' checked' : '') + '> ' + o + '</label>'; }).join('') +
+      '</div></div></div>' +
+      '<div class="form-item"><label class="label req">环境</label><div class="ctrl"><div class="radio-group">' +
+        '<label class="radio"><input type="radio" name="ob-m-env" value="online"' + (state.env === 'online' ? ' checked' : '') + '> 线上</label>' +
+        '<label class="radio"><input type="radio" name="ob-m-env" value="test"' + (state.env === 'test' ? ' checked' : '') + '> 测试</label>' +
+      '</div></div></div>' +
+      checkRowHTML('users', '用户', OB_USERS, state.users) +
+      checkRowHTML('platforms', '平台', OB_PLATFORMS, state.platforms) +
+      checkRowHTML('channels', '渠道', OB_CHANNELS, state.channels) +
+      checkRowHTML('ages', '年龄', OB_AGES, state.ages) +
+      '<div class="form-item"><label class="label req">状态</label><div class="ctrl"><div class="radio-group">' +
+        '<label class="radio"><input type="radio" name="ob-m-status" value="off"' + (state.status === 'off' ? ' checked' : '') + '> 下线</label>' +
+        '<label class="radio"><input type="radio" name="ob-m-status" value="on"' + (state.status === 'on' ? ' checked' : '') + '> 上线</label>' +
+      '</div></div></div>' +
+      '<div class="form-item" data-field="obStrategies"><label class="label req">策略</label><div class="ctrl">' +
+        '<div><button type="button" class="btn primary sm" id="obAddSubBtn" data-ob-sub-add="1">＋ 添加策略</button>' +
+        '<span class="hint" style="margin-left:10px">可在同一配置内按所选平台分组配置多个目标策略；未配目标自动走「不限目标（线上版）」</span></div>' +
+        '<table class="ob-sub-table"><thead><tr><th style="width:200px">适用目标</th><th>策略名称</th><th style="width:60px">实验</th><th style="width:64px">流量</th><th style="width:120px">订阅页ID</th><th style="width:120px">挽留页ID</th><th style="width:88px">操作</th></tr></thead>' +
+        '<tbody>' + obRenderSubStrategyRows(state.strategies, false) + '</tbody></table>' +
+      '</div></div>' +
+    '</div>';
+  }
+
+  function obSelectHTML(pool, val, idAttr, placeholder) {
+    return '<select class="sel" id="' + idAttr + '">' +
+      (placeholder ? '<option value="">' + esc(placeholder) + '</option>' : '') +
+      pool.map(function (o) { return '<option value="' + esc(o.id) + '"' + (String(val) === o.id ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') +
+    '</select>';
+  }
+
+  function renderSubForm() {
+    const d = subView.draft;
+    const isExp = d.isExp === '是';
+    const allUsed = calcUsedRate('__ALL__', subView.idx);
+    const goalGroupsHTML = state.platforms.map(function (plat) {
+      const goals = OB_PLATFORM_GOALS[plat] || [];
+      return '<div class="ob-goal-group">' +
+        '<div class="ob-goal-group-head"><span>' + esc(plat) + ' 问卷目标</span><span style="font-size:11px;font-weight:400;color:#8a94a3">按平台独立匹配，不串台</span></div>' +
+        '<div class="ob-goal-chips">' +
+          goals.map(function (g) {
+            const used = calcUsedRate(g.id, subView.idx);
+            const checked = (d.goalIds || []).indexOf(g.id) >= 0;
+            const full = used >= 100 && !checked;
+            return '<label class="ob-goal-chk' + (full ? ' full' : '') + '">' +
+              '<input type="checkbox" data-sub-goal="' + esc(g.id) + '"' + (checked ? ' checked' : '') + (full ? ' disabled' : '') + '> ' + esc(g.label) +
+              (used > 0 ? '<span class="full-tag">已占' + used + '%</span>' : '') +
+            '</label>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    const groupBlock = function (prefix, title, vals) {
+      return '<div class="ob-exp-box">' +
+        (title ? '<div class="ob-exp-title">' + title + '</div>' : '') +
+        '<div class="form-item"><label class="label">选择二次OB</label><div class="ctrl">' + obSelectHTML(OB_SECOND_OB_POOL, vals.secondOb, prefix + '-secondOb', '') + '</div></div>' +
+        '<div class="form-item"><label class="label req">订阅页配置id</label><div class="ctrl">' + obSelectHTML(OB_SUB_PAGE_POOL, vals.subPageId, prefix + '-subPageId', '请选择订阅页配置id') + '</div></div>' +
+        '<div class="form-item"><label class="label req">挽留页配置id(第1次)</label><div class="ctrl">' + obSelectHTML(OB_CANCEL_POOL, vals.cancel1Id, prefix + '-cancel1Id', '请选择第1次挽留页') + '</div></div>' +
+        '<div class="form-item"><label class="label req">挽留页配置id(第2次)</label><div class="ctrl">' + obSelectHTML(OB_CANCEL_POOL, vals.cancel2Id, prefix + '-cancel2Id', '请选择第2次挽留页') + '</div></div>' +
+        '<div class="form-item"><label class="label">支付方式切换</label><div class="ctrl"><div class="radio-group">' +
+          ['先支付，后签约', '先签约，后支付'].map(function (pw) {
+            return '<label class="radio"><input type="radio" name="' + prefix + '-pay" value="' + pw + '"' + (vals.paySwitch === pw ? ' checked' : '') + '> ' + pw + '</label>';
+          }).join('') +
+        '</div></div></div>' +
+      '</div>';
+    };
+
+    return '<div class="ob-sub-nav">' +
+        '<span>当前正在编辑策略（所属平台：<b>' + esc(state.platforms.join('、')) + '</b>）</span>' +
+        '<button type="button" class="btn sm" data-ob-sub-back="1">← 返回 OB 配置</button>' +
+      '</div>' +
+      '<div class="form" id="obSubForm">' +
+        '<div class="form-item"><label class="label req">策略名称</label><div class="ctrl"><input class="inp" id="sub-name" placeholder="请输入" value="' + esc(d.name) + '"></div></div>' +
+        '<div class="form-item"><label class="label">详情描述</label><div class="ctrl"><textarea class="inp" id="sub-desc" rows="2" placeholder="请输入" style="height:auto;padding:8px 10px">' + esc(d.desc) + '</textarea></div></div>' +
+        '<div class="form-item" data-field="subGoal"><label class="label req">适用目标</label><div class="ctrl">' +
+          '<div class="radio-group">' +
+            '<label class="radio"><input type="radio" name="sub-goal-mode" value="all"' + (d.goalMode === 'all' ? ' checked' : '') + '> 不限目标（线上通用版' + (allUsed > 0 ? ' · 已占' + allUsed + '%' : '') + '）</label>' +
+            '<label class="radio"><input type="radio" name="sub-goal-mode" value="specific"' + (d.goalMode === 'specific' ? ' checked' : '') + '> 指定问卷目标（按平台分组多选）</label>' +
+          '</div>' +
+          (d.goalMode === 'specific' ? '<div class="ob-goal-groups" style="margin-top:6px">' + goalGroupsHTML + '</div>' : '') +
+          '<div class="chg-rule-preview">匹配顺序：精确命中「用户平台 + 所选目标」→ 未配置的目标降级走「不限目标（线上通用版）」→ 均未命中走系统兜底。</div>' +
+        '</div></div>' +
+        '<div class="form-item" data-field="subExp"><label class="label req">是否实验</label><div class="ctrl"><div class="radio-group">' +
+          '<label class="radio"><input type="radio" name="sub-exp" value="是"' + (isExp ? ' checked' : '') + '> 是</label>' +
+          '<label class="radio"><input type="radio" name="sub-exp" value="否"' + (!isExp ? ' checked' : '') + '> 否</label>' +
+        '</div></div></div>' +
+        (isExp ? '<div class="form-item"><label class="label req">神策key值</label><div class="ctrl"><div class="ob-sensor-grid">' +
+          OB_SENSOR_KEYS.map(function (sk) {
+            return '<label class="radio" style="font-size:12px"><input type="radio" name="sub-sensor" value="' + sk + '"' + (d.sensorKey === sk ? ' checked' : '') + '> ' + sk + '</label>';
+          }).join('') +
+        '</div></div></div>' : '') +
+        '<div class="form-item"><label class="label req">流量比例</label><div class="ctrl"><div class="chg-inline">' +
+          '<input class="inp" type="number" min="1" max="100" id="sub-rate" value="' + esc(d.rate) + '" style="width:140px"><span>%</span>' +
+          '<span class="hint">同一目标下的多条策略流量比例合计不超过 100%</span>' +
+        '</div></div></div>' +
+        (isExp
+          ? groupBlock('sub-on', '线上组配置', { secondOb: d.secondOb, subPageId: d.subPageId, cancel1Id: d.cancel1Id, cancel2Id: d.cancel2Id, paySwitch: d.paySwitch }) +
+            groupBlock('sub-ex', '实验组配置', { secondOb: d.expSecondOb, subPageId: d.expSubPageId, cancel1Id: d.expCancel1Id, cancel2Id: d.expCancel2Id, paySwitch: d.expPaySwitch })
+          : groupBlock('sub-on', '', { secondOb: d.secondOb, subPageId: d.subPageId, cancel1Id: d.cancel1Id, cancel2Id: d.cancel2Id, paySwitch: d.paySwitch })) +
+      '</div>';
+  }
+
+  function syncMainFromDom() {
+    const n = $('#ob-m-name'); if (!n) return;
+    state.name = n.value;
+    state.desc = ($('#ob-m-desc') || {}).value || '';
+    state.obType = ($('#obMainForm input[name="ob-m-type"]:checked') || {}).value || state.obType;
+    state.env = ($('#obMainForm input[name="ob-m-env"]:checked') || {}).value || state.env;
+    state.status = ($('#obMainForm input[name="ob-m-status"]:checked') || {}).value || state.status;
+  }
+
+  function syncSubFromDom() {
+    if (!subView) return;
+    const d = subView.draft;
+    const n = $('#sub-name'); if (!n) return;
+    d.name = n.value;
+    d.desc = ($('#sub-desc') || {}).value || '';
+    d.goalMode = ($('#obSubForm input[name="sub-goal-mode"]:checked') || {}).value || d.goalMode;
+    d.isExp = ($('#obSubForm input[name="sub-exp"]:checked') || {}).value || d.isExp;
+    const sk = $('#obSubForm input[name="sub-sensor"]:checked');
+    if (sk) d.sensorKey = sk.value;
+    d.rate = Number(($('#sub-rate') || {}).value) || 0;
+    d.secondOb = ($('#sub-on-secondOb') || {}).value || '';
+    d.subPageId = ($('#sub-on-subPageId') || {}).value || '';
+    d.cancel1Id = ($('#sub-on-cancel1Id') || {}).value || '';
+    d.cancel2Id = ($('#sub-on-cancel2Id') || {}).value || '';
+    d.paySwitch = ($('#obSubForm input[name="sub-on-pay"]:checked') || {}).value || '先支付，后签约';
+    if (d.isExp === '是') {
+      d.expSecondOb = ($('#sub-ex-secondOb') || {}).value || '';
+      d.expSubPageId = ($('#sub-ex-subPageId') || {}).value || '';
+      d.expCancel1Id = ($('#sub-ex-cancel1Id') || {}).value || '';
+      d.expCancel2Id = ($('#sub-ex-cancel2Id') || {}).value || '';
+      d.expPaySwitch = ($('#obSubForm input[name="sub-ex-pay"]:checked') || {}).value || '先支付，后签约';
+    }
+  }
+
+  function redrawModal() {
+    const titleEl = $('.modal-title');
+    if (titleEl) {
+      titleEl.textContent = subView
+        ? (subView.idx == null ? '添加策略' : '编辑策略')
+        : (existing ? '修改 OB 策略配置 · ID ' + existing.id : '添加 OB 策略配置');
+    }
+    const bodyEl = $('#obModalBody');
+    const footEl = $('.modal-foot');
+    UI.modal.type = subView ? 'obSubStrategy' : 'obConfig';
+    if (bodyEl) bodyEl.innerHTML = subView ? renderSubForm() : renderMainForm();
+    if (footEl) {
+      footEl.innerHTML = subView
+        ? '<button type="button" class="btn" data-ob-sub-back="1">取消</button><button type="button" class="btn primary" id="obSubSaveBtn">保存策略</button>'
+        : '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="obMainSaveBtn">保存</button>';
+    }
+    bindModalInner();
+    renderReviewNotes();
+  }
+
+  function bindModalInner() {
+    const bodyEl = $('#obModalBody');
+    if (!bodyEl) return;
+    if (!subView) {
+      bodyEl.onchange = function (e) {
+        syncMainFromDom();
+        UI.modal.dirty = true;
+        const allChk = e.target.closest('[data-ob-all]');
+        if (allChk) {
+          const field = allChk.dataset.obAll;
+          const pool = field === 'users' ? OB_USERS : field === 'platforms' ? OB_PLATFORMS : field === 'channels' ? OB_CHANNELS : OB_AGES;
+          state[field] = allChk.checked ? pool.slice() : [];
+          if (field === 'platforms' && !allChk.checked) {
+            state.strategies.forEach(function (s) { if (s.goalMode === 'specific') s.goalIds = []; });
+          }
+          redrawModal();
+          return;
+        }
+        const chk = e.target.closest('[data-ob-chk]');
+        if (chk) {
+          const field = chk.dataset.obChk;
+          const val = chk.value;
+          const pos = state[field].indexOf(val);
+          if (chk.checked && pos < 0) state[field].push(val);
+          if (!chk.checked && pos >= 0) {
+            state[field].splice(pos, 1);
+            // 取消平台时同步清理下方策略中属于该平台的目标，避免脏引用
+            if (field === 'platforms') {
+              const removedIds = (OB_PLATFORM_GOALS[val] || []).map(function (g) { return g.id; });
+              let cleaned = 0;
+              state.strategies.forEach(function (s) {
+                if (s.goalMode === 'specific' && s.goalIds) {
+                  const before = s.goalIds.length;
+                  s.goalIds = s.goalIds.filter(function (gid) { return removedIds.indexOf(gid) < 0; });
+                  cleaned += (before - s.goalIds.length);
+                }
+              });
+              if (cleaned > 0) toast('已取消平台「' + val + '」，并同步清理策略中关联该平台的 ' + cleaned + ' 个目标', 'info');
+            }
+          }
+          redrawModal();
+        }
+      };
+      bodyEl.onclick = function (e) {
+        if (e.target.closest('[data-ob-sub-add]')) {
+          syncMainFromDom();
+          if (!state.platforms.length) { toast('请先至少勾选一个平台，再添加策略', 'error'); return; }
+          subView = {
+            idx: null,
+            draft: {
+              name: '', desc: '', goalMode: 'specific', goalIds: [], isExp: '否',
+              sensorKey: OB_SENSOR_KEYS[0], rate: 100,
+              secondOb: '', subPageId: '', cancel1Id: '', cancel2Id: '', paySwitch: '先支付，后签约',
+              expSecondOb: '', expSubPageId: '', expCancel1Id: '', expCancel2Id: '', expPaySwitch: '先支付，后签约'
+            }
+          };
+          redrawModal();
+          return;
+        }
+        const eBtn = e.target.closest('[data-ob-sub-edit]');
+        if (eBtn) {
+          syncMainFromDom();
+          const idx = Number(eBtn.dataset.obSubEdit);
+          subView = { idx: idx, draft: JSON.parse(JSON.stringify(state.strategies[idx])) };
+          redrawModal();
+          return;
+        }
+        const dBtn = e.target.closest('[data-ob-sub-del]');
+        if (dBtn) {
+          syncMainFromDom();
+          state.strategies.splice(Number(dBtn.dataset.obSubDel), 1);
+          UI.modal.dirty = true;
+          redrawModal();
+        }
+      };
+      const saveMain = $('#obMainSaveBtn');
+      if (saveMain) saveMain.onclick = function () {
+        syncMainFromDom();
+        if (!state.name.trim()) { toast('请输入 ob配置名称', 'error'); return; }
+        if (!state.users.length || !state.platforms.length || !state.channels.length || !state.ages.length) {
+          toast('请完整勾选用户、平台、渠道和年龄', 'error'); return;
+        }
+        if (!state.strategies.length) { toast('请至少添加一条策略', 'error'); return; }
+        if (existing) {
+          Object.assign(existing, state);
+          closeModal();
+          renderPage();
+          toast('已保存 OB 策略配置（ID ' + existing.id + '）');
+        } else {
+          state.id = obCfgIdSeed++;
+          OB_CONFIGS.unshift(state);
+          closeModal();
+          UI.obStrategy.env = state.env;
+          renderPage();
+          toast('新增成功（OB 配置 ID ' + state.id + '）');
+        }
+      };
+    } else {
+      bodyEl.onchange = function (e) {
+        syncSubFromDom();
+        UI.modal.dirty = true;
+        if (e.target.name === 'sub-goal-mode' || e.target.name === 'sub-exp') {
+          redrawModal();
+          return;
+        }
+        const gChk = e.target.closest('[data-sub-goal]');
+        if (gChk) {
+          const gid = gChk.dataset.subGoal;
+          const arr = subView.draft.goalIds || (subView.draft.goalIds = []);
+          const pos = arr.indexOf(gid);
+          if (gChk.checked && pos < 0) arr.push(gid);
+          if (!gChk.checked && pos >= 0) arr.splice(pos, 1);
+        }
+      };
+      bodyEl.onclick = function (e) {
+        if (e.target.closest('[data-ob-sub-back]')) { subView = null; redrawModal(); }
+      };
+      const backBtn = $('.modal-foot [data-ob-sub-back]');
+      if (backBtn) backBtn.onclick = function () { subView = null; redrawModal(); };
+      const saveSub = $('#obSubSaveBtn');
+      if (saveSub) saveSub.onclick = function () {
+        syncSubFromDom();
+        const d = subView.draft;
+        if (!d.name.trim()) { toast('请输入策略名称', 'error'); return; }
+        if (d.goalMode === 'specific' && (!d.goalIds || !d.goalIds.length)) {
+          toast('请至少勾选一个问卷目标，或切换为「不限目标（线上通用版）」', 'error'); return;
+        }
+        if (!(d.rate >= 1 && d.rate <= 100)) { toast('请输入 1-100 的流量比例整数', 'error'); return; }
+        if (!d.subPageId || !d.cancel1Id || !d.cancel2Id) { toast('请选择线上组订阅页及第1/2次挽留页配置id', 'error'); return; }
+        if (d.isExp === '是' && (!d.sensorKey || !d.expSubPageId || !d.expCancel1Id || !d.expCancel2Id)) {
+          toast('实验组请选择神策key值、实验订阅页及第1/2次挽留页配置id', 'error'); return;
+        }
+        // 校验同一目标下流量比例合计 <= 100%
+        if (d.goalMode === 'all') {
+          if (calcUsedRate('__ALL__', subView.idx) + d.rate > 100) {
+            toast('「不限目标（线上通用版）」下的策略流量比例总和超过 100%', 'error'); return;
+          }
+          d.goalIds = [];
+        } else {
+          for (let i = 0; i < d.goalIds.length; i++) {
+            const gid = d.goalIds[i];
+            if (calcUsedRate(gid, subView.idx) + d.rate > 100) {
+              toast('目标「' + obGoalLabel(gid) + '」的流量比例总和超过 100%，请调整', 'error'); return;
+            }
+          }
+        }
+        if (subView.idx == null) state.strategies.push(d);
+        else state.strategies[subView.idx] = d;
+        subView = null;
+        UI.modal.dirty = true;
+        redrawModal();
+        toast('已暂存策略，点击底部「保存」生效');
+      };
+    }
+  }
+
+  openModal({
+    title: existing ? '修改 OB 策略配置 · ID ' + existing.id : '添加 OB 策略配置',
+    wide: true,
+    ctx: { type: 'obConfig', id: state.id, dirty: false },
+    body: '<div id="obModalBody"></div>',
+    footer: '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="obMainSaveBtn">保存</button>',
+    onMount: function () { redrawModal(); }
+  });
+}
+
+/* =========================================================
    内嵌历史模块（AB 测试配置 / 用户睡眠监测记录）
    ========================================================= */
 const EMBED_B64 = {
@@ -3909,6 +4847,27 @@ const reviewNotes = {
     ['平台 / 年龄 / 渠道多选', '合规配置与激进配置共用相同的三组维度枚举（4 平台、6 年龄段、7 渠道），支持单选及一键全选/清空。'],
     ['保存全覆盖与禁止重叠校验', '原分散的合规版本配置弃用，统一由本页控制。保存时同时校验：①「合规配置 + 激进配置」必须覆盖全部 7×24 小时及全部平台、年龄、渠道；② 禁止同一时段+平台+年龄+渠道同时命中两套配置（存在重叠即阻止保存并报错）。']
   ],
+  orderPopupCompliance: [
+    ['仅保留合规时间配置', '只需配置合规文案生效的星期与 24 小时制时段（可配置多条，也可全部清空为 0 条），不需要配平台/年龄/渠道。'],
+    ['未配置时段自动走激进', '未配置时间段或当前时间不在合规生效时段内时，客户端自动展示激进版下单弹窗文案。'],
+    ['服务端只读文案示例', '下方「下单弹窗文案示例」仅从服务端取值展示合规/激进两套文案，页面只读、不可编辑修改。'],
+    ['保存生效', '保存时仅校验已添加时段是否选择了星期；允许 0 条时段直接保存（表示全天展示激进文案）。']
+  ],
+  obStrategyConfig: [
+    ['存量老策略平滑兼容', '现有线上所有老策略的适用目标默认为「不限目标（线上通用版）」，无需迁移或重配，自动作为未配置目标时的线上版继续运行。'],
+    ['一个配置管全部目标', '点击「＋ 添加」或「修改」进入配置弹窗，可在同一条 OB 配置下添加多条策略，分别覆盖多个问卷目标。']
+  ],
+  obConfig: [
+    ['平台多选与目标联动（方案一）', '此处勾选的平台决定下方「添加策略」弹窗里展示哪些平台的问卷目标分组；取消勾选平台时自动清理下方策略中关联该平台的目标。备选降级（方案二）：若开发评估多平台分组成本过高，可改为仅单平台/同题库平台才开放目标细分。'],
+    ['策略列表与目标总览', '一条 OB 配置内可同时包含「不限目标（线上版）」与多个具体目标的策略，每个目标独立校验流量比例总和 ≤ 100%。']
+  ],
+  obSubStrategy: [
+    ['按平台分组多选目标（方案一）', '支持多选多个目标共用同一套订阅页、挽留页和 AB 实验；底层按 platform:goal_id 存储（不按中文文案匹配），不同平台不串台。已占满 100% 流量的目标自动置灰防重配。'],
+    ['三级匹配与实验复用', '服务端先精确匹配「用户平台 + 目标」→ 没配则降级走「不限目标（线上版）」→ 均未命中走系统兜底。原有是否实验、神策 key、二次 OB、1/2 次挽留及支付方式切换 100% 复用。']
+  ],
+  obView: [
+    ['策略只读查看', '展示该 OB 配置下已关联的全部目标策略、流量比例、订阅页 ID 与挽留页 ID。']
+  ],
   abTest: [
     ['AB 测试配置', '运营配置 → 资源位配置 → AB 测试配置。支持新建 A/B 实验分步表单、草稿保存与实验列表展示。']
   ],
@@ -3940,6 +4899,9 @@ function reviewContext() {
   if (modal?.type === 'challengeRetain') return ['challengeRetain'];
   if (modal?.type === 'challengeIncentive') return ['challengeIncentive'];
   if (modal?.type === 'challengePreview') return ['challengePreview'];
+  if (modal?.type === 'obConfig') return ['obConfig'];
+  if (modal?.type === 'obSubStrategy') return ['obSubStrategy'];
+  if (modal?.type === 'obView') return ['obView'];
   if (modal?._opts.title === '添加白噪音') return ['featuredAdd'];
   if (modal?._opts.title === '删除混音') return ['mixDelete'];
   if (page === 'content' && UI.chapterId) return ['chapters'];
@@ -3975,6 +4937,11 @@ const reviewAnchors = {
   challengeIncentive: ['[data-field="incType"] .label', '[data-field="incGiftMap"] .label', '#chgIncentiveSave'],
   challengePreview: ['.chg-preview-btns'],
   complianceControl: ['#cmp-time-compliance .label', '[data-cmp-add="compliance"]', '#cmp-dim-compliance .label', '#cmpSaveBtn'],
+  orderPopupCompliance: ['#opc-time-row .label', '#opcAddBtn', '#opcSampleCard .cmp-card-title', '#opcSaveBtn'],
+  obStrategyConfig: ['#obTbody', '#obAddBtn'],
+  obConfig: ['[data-field="ob_platforms"] .label', '#obAddSubBtn'],
+  obSubStrategy: ['[data-field="subGoal"] .label', '[data-field="subExp"] .label'],
+  obView: ['.ob-sub-table'],
   abTest: ['.embed-page'],
   sleepRecord: ['.embed-page'],
   placeholder: ['.page']

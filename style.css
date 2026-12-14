@@ -512,6 +512,34 @@ table.grid.chg-table td{padding:12px 10px;white-space:normal;line-height:1.55;ve
 .cmp-check-all:hover{text-decoration:underline}
 .cmp-footer-bar{display:flex;align-items:center;gap:12px;padding:4px 0 12px}
 
+/* ---------- OB 策略配置 ---------- */
+.ob-env-tabs{display:inline-flex;border:1px solid #d9dfe7;border-radius:4px;overflow:hidden;margin-bottom:12px;background:#fff}
+.ob-env-btn{border:0;background:#fff;padding:6px 18px;font-size:12.5px;color:#4a5563;cursor:pointer;font-weight:500}
+.ob-env-btn.active{background:var(--accent);color:#fff}
+.ob-goal-groups{display:flex;flex-direction:column;gap:10px;width:100%}
+.ob-goal-group{border:1px solid #e5e9ef;border-radius:6px;padding:10px 12px;background:#fafcfe}
+.ob-goal-group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:600;color:#26303d}
+.ob-goal-chips{display:flex;flex-wrap:wrap;gap:8px 14px}
+.ob-goal-chk{display:inline-flex;align-items:center;font-size:12.5px;color:#303844;cursor:pointer}
+.ob-goal-chk.full{color:#a0aab8;cursor:not-allowed}
+.ob-goal-chk .full-tag{margin-left:4px;font-size:10.5px;color:#d97706;background:#fff7ed;border:1px solid #fed7aa;padding:0 4px;border-radius:3px}
+.ob-sub-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+.ob-sub-table th{background:#f5f7fa;color:#4a5563;font-weight:600;text-align:left;padding:8px 10px;border:1px solid #e5e9ef;white-space:nowrap}
+.ob-sub-table td{padding:8px 10px;border:1px solid #e5e9ef;color:#303844;vertical-align:middle;line-height:1.5}
+.ob-exp-box{border:1px solid #e5e9ef;border-radius:6px;padding:12px 14px;background:#fafcfe;display:flex;flex-direction:column;gap:12px}
+.ob-exp-title{font-size:13px;font-weight:600;color:#1e293b;padding-bottom:6px;border-bottom:1px dashed #e1e6ee}
+.ob-sub-nav{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:12px;border-radius:6px;background:#f0faf9;border:1px solid #bce8e5;font-size:12.5px;color:#0d6e6e}
+.ob-sensor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+
+/* ---------- 下单弹窗合规控制 ---------- */
+.opc-readonly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.opc-sample-box{border:1px solid #e5e9ef;border-radius:8px;padding:14px 16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px}
+.opc-sample-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px dashed #e1e6ee}
+.opc-sample-title{font-size:13.5px;font-weight:600;color:#1e293b}
+.opc-sample-row{background:#fff;border:1px solid #e9edf3;border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:#4a5563}
+.opc-sample-row b{display:block;color:#26303d;font-size:12px;margin-bottom:4px}
+.opc-empty-time{padding:14px 16px;border:1px dashed #d5dee8;border-radius:6px;background:#fafcfe;font-size:12.5px;color:#64748b}
+
 /* ---------- 内嵌子页面（AB测试配置 / 用户睡眠监测记录） ---------- */
 .content:has(.embed-page){padding:0;overflow:hidden;display:flex;flex-direction:column}
 .embed-page{flex:1;width:100%;height:100%;min-height:0;display:flex;flex-direction:column}
