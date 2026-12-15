@@ -328,7 +328,9 @@ const SIDE_MENU = [
     { key: 'orderUnpaid', label: '下单未成单用户列表', icon: 'user' }
   ] },
   { key: 'ops', label: '运营配置', icon: 'megaphone', open: true, children: [
-    { key: 'challengeConfig', label: '挑战赛配置', icon: 'trophy' },
+    { key: 'challengeRuleConfig', label: '挑战赛规则配置', icon: 'doc' },
+    { key: 'skuConfig', label: 'SKU 配置', icon: 'order' },
+    { key: 'challengeConfig', label: '挑战赛页面配置', icon: 'trophy' },
     { key: 'complianceControl', label: '合规控制', icon: 'shield' },
     { key: 'orderPopupCompliance', label: '下单弹窗合规控制', icon: 'shield' },
     { key: 'obStrategyConfig', label: 'OB 策略配置', icon: 'grid' },
@@ -356,7 +358,9 @@ const PAGES = {
   orderManualAudit: { tab: '手退款审核', crumb: ['主页', '订单管理', '手退款审核'], placeholder: '手退款审核', note: '沿用现网手退款审核与支付宝打款流程；手动返款提交后的申请进入本页。' },
   orderManualRefund: { tab: '手动返款', crumb: ['主页', '订单管理', '手动返款'] },
   orderUnpaid: { tab: '下单未成单用户列表', crumb: ['主页', '订单管理', '下单未成单用户列表'], placeholder: '下单未成单用户列表', note: '沿用现网列表，本期不修改。' },
-  challengeConfig: { tab: '挑战赛配置', crumb: ['主页', '运营配置', '挑战赛配置'] },
+  challengeRuleConfig: { tab: '挑战赛规则配置', crumb: ['主页', '运营配置', '挑战赛规则配置'] },
+  skuConfig: { tab: 'SKU 配置', crumb: ['主页', '运营配置', 'SKU 配置'] },
+  challengeConfig: { tab: '挑战赛页面配置', crumb: ['主页', '运营配置', '挑战赛页面配置'] },
   complianceControl: { tab: '合规控制', crumb: ['主页', '运营配置', '合规控制'] },
   orderPopupCompliance: { tab: '下单弹窗合规控制', crumb: ['主页', '运营配置', '下单弹窗合规控制'] },
   obStrategyConfig: { tab: 'OB 策略配置', crumb: ['主页', '运营配置', 'OB配置', 'OB 策略配置'] },
@@ -433,6 +437,8 @@ function renderPage() {
   else if (key === 'rank') slot.innerHTML = rankPageHTML();
   else if (key === 'search') slot.innerHTML = searchPageHTML();
   else if (key === 'orderManualRefund') slot.innerHTML = manualRefundPageHTML();
+  else if (key === 'challengeRuleConfig') slot.innerHTML = challengeRulePageHTML();
+  else if (key === 'skuConfig') slot.innerHTML = skuConfigPageHTML();
   else if (key === 'challengeConfig') slot.innerHTML = challengePageHTML();
   else if (key === 'complianceControl') slot.innerHTML = compliancePageHTML();
   else if (key === 'orderPopupCompliance') slot.innerHTML = orderPopupCompliancePageHTML();
@@ -446,6 +452,8 @@ function renderPage() {
   if (key === 'rank') bindRankPage();
   if (key === 'search') bindSearchPage();
   if (key === 'orderManualRefund') bindManualRefundPage();
+  if (key === 'challengeRuleConfig') bindChallengeRulePage();
+  if (key === 'skuConfig') bindSkuConfigPage();
   if (key === 'challengeConfig') bindChallengePage();
   if (key === 'complianceControl') bindCompliancePage();
   if (key === 'orderPopupCompliance') bindOrderPopupCompliancePage();
@@ -2043,14 +2051,92 @@ function saveManualRefund() {
    活动管理 · 挑战赛配置
    ========================================================= */
 const CHG_H5_BASE = 'https://h5-web-pro.navoinfo.cn/pages/index/index';
-const CHALLENGE_SKU_POOL = [
-  { id: '5198', label: '5198_12个月超级会员挑战赛_168', name: '12个月超级会员', price: 168 },
-  { id: '5199', label: '5199_12个月普通会员挑战赛_98', name: '12个月普通会员', price: 98 },
-  { id: '5200', label: '5200_6个月超级会员挑战赛_88', name: '6个月超级会员', price: 88 },
-  { id: '5169', label: '5169_21天好眠挑战赛_58', name: '21天好眠挑战赛', price: 58 },
-  { id: '5166', label: '5166_新人7天打卡全额返_38', name: '新人7天打卡全额返', price: 38 },
-  { id: '5136', label: '5136_双十一0元得年卡挑战赛_128', name: '双十一0元得年卡', price: 128 }
+const CHG_CHECKIN_MODES = ['睡眠报告', '睡眠监测', '听音频'];
+
+let chgRuleIdSeed = 1004;
+const CHALLENGE_RULES = [
+  {
+    id: 1001,
+    name: '10天连续5天睡眠报告返现规则',
+    checkInModes: ['睡眠报告'],
+    continuous: '是',
+    startDate: '',
+    endDate: '',
+    checkInStart: '',
+    checkInEnd: '',
+    challengeDays: 10,
+    checkInDays: 5,
+    monitorMinutes: null,
+    audioMinutes: null,
+    ruleCopy: '1. 报名成功后即开启 10 天挑战窗口期；\n2. 窗口期内任意连续 5 天每日产出 1 份有效睡眠报告即视为达标；\n3. 达标后 3 个工作日内按原支付路径全额返现。',
+    incentive: { incentiveType: '全额退款', giftMap: {} }
+  },
+  {
+    id: 1002,
+    name: '21天好眠监测+听音频组合规则',
+    checkInModes: ['睡眠监测', '听音频'],
+    continuous: '否',
+    startDate: '2026-12-01',
+    endDate: '2026-12-31',
+    checkInStart: '',
+    checkInEnd: '',
+    challengeDays: 21,
+    checkInDays: 15,
+    monitorMinutes: 360,
+    audioMinutes: 20,
+    ruleCopy: '1. 21 天挑战期内累计完成 15 天打卡任务；\n2. 每日需同时满足：睡眠监测时长 ≥ 360 分钟且收听助眠音频 ≥ 20 分钟；\n3. 达标后自动发放对应会员赠送权益。',
+    incentive: { incentiveType: '赠送会员', giftMap: { '5169': '3802' } }
+  },
+  {
+    id: 1003,
+    name: '新人7天连续5天早睡报告规则',
+    checkInModes: ['睡眠报告'],
+    continuous: '是',
+    startDate: '2026-11-15',
+    endDate: '2027-01-15',
+    checkInStart: '20:00',
+    checkInEnd: '23:00',
+    challengeDays: 7,
+    checkInDays: 5,
+    monitorMinutes: null,
+    audioMinutes: null,
+    ruleCopy: '1. 仅限新用户参与，7 天内连续 5 天产出有效睡眠报告即达标；\n2. 达标后享全额退款 + 额外赠送 7 天 VIP 会员。',
+    incentive: { incentiveType: '全额退款 + 赠送会员', giftMap: { '5166': '3801' } }
+  }
 ];
+
+const CHALLENGE_SKU_POOL = [
+  { id: '5198', label: '5198_12个月超级会员挑战赛_168', name: '12个月超级会员挑战赛', price: 168, isChallenge: true, challengeRuleId: 1001, scene: '挑战赛H5 / 全屏弹窗' },
+  { id: '5199', label: '5199_12个月普通会员挑战赛_98', name: '12个月普通会员挑战赛', price: 98, isChallenge: true, challengeRuleId: 1001, scene: '挑战赛H5 / 全屏弹窗' },
+  { id: '5200', label: '5200_6个月超级会员挑战赛_88', name: '6个月超级会员挑战赛', price: 88, isChallenge: true, challengeRuleId: 1002, scene: '挑战赛H5' },
+  { id: '5169', label: '5169_21天好眠挑战赛_58', name: '21天好眠挑战赛', price: 58, isChallenge: true, challengeRuleId: 1002, scene: '挑战赛H5 / 全屏弹窗' },
+  { id: '5166', label: '5166_新人7天打卡全额返_38', name: '新人7天打卡全额返', price: 38, isChallenge: true, challengeRuleId: 1003, scene: '挑战赛H5 / 新人全屏' },
+  { id: '5136', label: '5136_双十一0元得年卡挑战赛_128', name: '双十一0元得年卡挑战赛', price: 128, isChallenge: true, challengeRuleId: 1001, scene: '活动H5' },
+  { id: '3241', label: '3241_连续包年VIP_98', name: '连续包年VIP（非挑战赛）', price: 98, isChallenge: false, challengeRuleId: null, scene: 'OB订阅页 / 订阅中心' }
+];
+
+function chgRuleById(ruleId) {
+  if (!ruleId) return null;
+  return CHALLENGE_RULES.find(function (r) { return String(r.id) === String(ruleId); }) || null;
+}
+
+function chgRuleSummaryObj(r) {
+  if (!r) return '未关联挑战赛规则';
+  const modes = (r.checkInModes || []).join(' + ') || '未设方式';
+  const contTxt = r.continuous === '是' ? ('连续打卡 ' + r.checkInDays + ' 天') : ('累计打卡 ' + r.checkInDays + ' 天');
+  const extras = [];
+  if ((r.checkInModes || []).indexOf('睡眠报告') >= 0) extras.push('产出 ' + r.checkInDays + ' 份报告');
+  if ((r.checkInModes || []).indexOf('睡眠监测') >= 0) extras.push('单次监测 ≥ ' + (r.monitorMinutes || 0) + ' 分钟');
+  if ((r.checkInModes || []).indexOf('听音频') >= 0) extras.push('每日听音频 ≥ ' + (r.audioMinutes || 0) + ' 分钟');
+  const timeWin = (r.checkInStart && r.checkInEnd) ? (' · 打卡时间 ' + r.checkInStart + '~' + r.checkInEnd) : ' · 打卡时间全天';
+  return '总天数 ' + r.challengeDays + ' 天 · ' + contTxt + ' · ' + modes + (extras.length ? '（' + extras.join('；') + '）' : '') + timeWin;
+}
+
+function chgSkusByRule(ruleId) {
+  return CHALLENGE_SKU_POOL.filter(function (s) {
+    return s.isChallenge && String(s.challengeRuleId) === String(ruleId);
+  });
+}
 
 const CHALLENGE_GIFT_SKU_POOL = [
   { id: '3801', label: '3801_7天VIP会员（SKU配置表）' },
@@ -2259,15 +2345,7 @@ function chgPageReady(c) {
 }
 
 function chgCanToggle(c) {
-  return chgRuleReady(c) && chgPageReady(c);
-}
-
-function chgRuleSummary(c) {
-  const contTxt = c.continuous === '是' ? '连续打卡 ' + c.checkInDays + ' 天' : '累计打卡 ' + c.checkInDays + ' 天';
-  const extra = c.checkInType === '睡眠报告'
-    ? ('（需产出 ' + c.checkInDays + ' 份睡眠报告）')
-    : ('（单次监测 ≥ ' + (c.durationReq || 0) + ' 分钟）');
-  return '挑战总天数 ' + c.challengeDays + ' 天 · ' + contTxt + ' · ' + c.checkInType + extra;
+  return !!(c.title && chgPageReady(c));
 }
 
 function chgFiltered() {
@@ -2285,27 +2363,27 @@ function chgFiltered() {
 
 function chgRowsHTML(list) {
   if (!list.length) {
-    return '<tr><td colspan="9" style="text-align:center;color:#98a2b3;padding:36px 0">暂无符合条件的挑战赛配置</td></tr>';
+    return '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:36px 0">暂无符合条件的挑战赛页面配置</td></tr>';
   }
   return list.map(function (c) {
     const skus = (c.page && c.page.skus || []).filter(function (s) { return !!s.skuId; });
     const skuHTML = skus.length
-      ? '<div class="chg-sku-list">' + skus.map(function (s) {
-          return '<span class="chg-sku-tag" title="' + esc(chgSkuLabel(s.skuId)) + '">' + esc(chgSkuLabel(s.skuId)) + '</span>';
+      ? '<div class="chg-sku-list">' + skus.map(function (s, i) {
+          const skuObj = CHALLENGE_SKU_POOL.find(function (x) { return x.id === String(s.skuId); });
+          const rule = skuObj && skuObj.challengeRuleId ? chgRuleById(skuObj.challengeRuleId) : null;
+          return '<div style="display:flex;flex-direction:column;gap:2px">' +
+            '<span class="chg-sku-tag" title="' + esc(chgSkuLabel(s.skuId)) + '">' + (i + 1) + '. ' + esc(chgSkuLabel(s.skuId)) + '</span>' +
+            (rule ? '<span style="font-size:11px;color:#0d6e6e">↳ 绑定规则 #' + rule.id + '：' + esc(rule.name) + '</span>' : '<span style="font-size:11px;color:#d97706">↳ 未绑定挑战赛规则</span>') +
+          '</div>';
         }).join('') + '</div>'
       : '<span class="chg-sku-tag empty">未配置SKU</span>';
-    const durHTML = (c.startDate || c.endDate)
-      ? '<span>' + esc(c.startDate || '不限') + ' ~ ' + esc(c.endDate || '不限') + '</span>'
-      : '<span style="color:#8a94a3">无时间限制</span>';
+    const layoutTag = '<span class="tag tag-blue">' + esc((c.page && c.page.skuLayout) || '竖排排列') + '</span>';
     const url = challengeUrl(c);
-    const typeTag = c.checkInType === '睡眠报告'
-      ? '<span class="tag tag-blue">睡眠报告</span>'
-      : '<span class="tag tag-teal">睡眠监测</span>';
     const statusTag = c.status === 'on'
       ? '<span class="tag tag-green">已上架</span>'
       : '<span class="tag tag-gray">已下架</span>';
     const canToggle = chgCanToggle(c);
-    const toggleTip = canToggle ? '' : ' title="请先完成「规则编辑」与「页面编辑」后再上架/下架"';
+    const toggleTip = canToggle ? '' : ' title="请先完成「页面编辑」后再上架/下架"';
     const toggleBtn = c.status === 'on'
       ? '<button type="button" class="op-link danger" data-act="chg-toggle" data-id="' + c.id + '"' + (canToggle ? '' : ' disabled') + toggleTip + '>下架</button>'
       : '<button type="button" class="op-link success" data-act="chg-toggle" data-id="' + c.id + '"' + (canToggle ? '' : ' disabled') + toggleTip + '>上架</button>';
@@ -2314,17 +2392,13 @@ function chgRowsHTML(list) {
       '<td><div>' + esc(c.title) + '</div>' +
         (c.internalName ? '<div class="chg-title-sub">内部：' + esc(c.internalName) + '</div>' : '') + '</td>' +
       '<td>' + skuHTML + '</td>' +
-      '<td>' + durHTML + '</td>' +
-      '<td><div class="chg-rule-txt">' + esc(chgRuleSummary(c)) + '</div></td>' +
-      '<td>' + typeTag + '</td>' +
+      '<td class="col-center">' + layoutTag + '</td>' +
       '<td class="col-center">' + statusTag + '</td>' +
       '<td><a href="javascript:void(0)" class="chg-link-click" data-act="chg-copy" data-id="' + c.id + '" title="点击复制完整链接">' + esc(url) + '</a></td>' +
       '<td><div class="chg-ops">' +
         '<button type="button" class="op-link preview" data-act="chg-preview" data-id="' + c.id + '">预览</button>' +
-        '<button type="button" class="op-link" data-act="chg-rule" data-id="' + c.id + '">规则编辑</button>' +
         '<button type="button" class="op-link" data-act="chg-page" data-id="' + c.id + '">页面编辑</button>' +
         '<button type="button" class="op-link retain" data-act="chg-retain" data-id="' + c.id + '">挽留编辑</button>' +
-        '<button type="button" class="op-link incentive" data-act="chg-incentive" data-id="' + c.id + '">激励编辑</button>' +
         toggleBtn +
       '</div></td>' +
     '</tr>';
@@ -2339,10 +2413,15 @@ function challengePageHTML() {
   if (UI.challenge.page > totalPages) UI.challenge.page = totalPages;
   const slice = all.slice((UI.challenge.page - 1) * pageSize, UI.challenge.page * pageSize);
   return '<div class="page">' +
+    '<div class="branch-tip" style="margin:0 0 12px"><b>三层解耦流程：</b>' +
+      '<span>① 先在 <a href="javascript:void(0)" data-jump-nav="challengeRuleConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">挑战赛规则配置</a> 配打卡规则与激励 → ' +
+      '② 在 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID → ' +
+      '③ 本页仅作为纯 H5 营销/支付载体引用挑战赛 SKU（全屏弹窗亦可直接复用同一 SKU）。</span>' +
+    '</div>' +
     '<div class="query-card">' +
-      '<div class="q-item"><label>标题ID</label><input class="inp" id="chg-f-id" placeholder="请输入标题ID" value="' + esc(f.id) + '" style="width:140px"></div>' +
-      '<div class="q-item"><label>标题名称</label><input class="inp" id="chg-f-title" placeholder="请输入标题名称" value="' + esc(f.title) + '" style="width:180px"></div>' +
-      '<div class="q-item"><label>挑战赛状态</label><select class="sel" id="chg-f-status" style="width:130px">' +
+      '<div class="q-item"><label>标题ID</label><input type="text" class="inp" id="chg-f-id" placeholder="请输入标题ID" value="' + esc(f.id) + '" style="width:140px"></div>' +
+      '<div class="q-item"><label>标题名称</label><input type="text" class="inp" id="chg-f-title" placeholder="请输入标题名称" value="' + esc(f.title) + '" style="width:180px"></div>' +
+      '<div class="q-item"><label>页面状态</label><select class="sel" id="chg-f-status" style="width:130px">' +
         '<option value=""' + (f.status === '' ? ' selected' : '') + '>全部状态</option>' +
         '<option value="on"' + (f.status === 'on' ? ' selected' : '') + '>已上架</option>' +
         '<option value="off"' + (f.status === 'off' ? ' selected' : '') + '>已下架</option>' +
@@ -2350,18 +2429,18 @@ function challengePageHTML() {
       '<div class="q-actions">' +
         '<button type="button" class="btn primary" data-act="chg-search">搜索</button>' +
         '<button type="button" class="btn" data-act="chg-reset">重置</button>' +
-        '<button type="button" class="btn primary" data-act="chg-add" style="margin-left:8px">＋ 添加配置</button>' +
+        '<button type="button" class="btn primary" data-act="chg-add" style="margin-left:8px">＋ 添加页面</button>' +
       '</div>' +
     '</div>' +
     '<div class="card">' +
       '<div class="card-head">' +
-        '<div class="card-title"><span class="bar"></span>挑战赛配置列表 <span class="card-sub">共 ' + all.length + ' 条 · 新增配置自动生成唯一 challengeCode 拼接固定 H5 链接</span></div>' +
+        '<div class="card-title"><span class="bar"></span>挑战赛页面配置列表 <span class="card-sub">共 ' + all.length + ' 条 · 纯 H5 支付载体，与打卡规则解耦，通过 SKU 关联规则与打卡页</span></div>' +
       '</div>' +
       '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
-        '<col style="width:66px"><col style="width:165px"><col style="width:190px"><col style="width:125px">' +
-        '<col style="width:200px"><col style="width:84px"><col style="width:74px"><col style="width:155px"><col style="width:185px">' +
+        '<col style="width:66px"><col style="width:175px"><col style="width:270px"><col style="width:92px">' +
+        '<col style="width:76px"><col style="width:185px"><col style="width:175px">' +
       '</colgroup>' +
-      '<thead><tr><th class="col-center">ID</th><th>标题</th><th>SKU</th><th>持续时间</th><th>打卡规则</th><th>类型</th><th class="col-center">状态</th><th>链接</th><th>操作</th></tr></thead>' +
+      '<thead><tr><th class="col-center">ID</th><th>标题</th><th>引用 SKU（及绑定规则）</th><th class="col-center">SKU排列</th><th class="col-center">状态</th><th>H5 链接</th><th>操作</th></tr></thead>' +
       '<tbody id="chgTbody">' + chgRowsHTML(slice) + '</tbody></table></div>' +
       '<div class="pagination">' +
         '<span>共 <b>' + all.length + '</b> 条 · 第 ' + UI.challenge.page + ' / ' + totalPages + ' 页</span>' +
@@ -2375,6 +2454,9 @@ function challengePageHTML() {
 }
 
 function bindChallengePage() {
+  $$('[data-jump-nav]').forEach(function (a) {
+    a.onclick = function () { navigate(a.dataset.jumpNav); };
+  });
   const inputs = ['#chg-f-id', '#chg-f-title'];
   inputs.forEach(function (sel) {
     const el = $(sel);
@@ -2389,6 +2471,560 @@ function bindChallengePage() {
         renderPage();
       }
     });
+  });
+}
+
+/* =========================================================
+   运营配置 · 挑战赛规则配置（与页面解耦，独立维护规则与激励）
+   ========================================================= */
+const CHG_RULE_UI = { filterName: '', filterMode: '' };
+
+function challengeRulePageHTML() {
+  const rows = CHALLENGE_RULES.filter(function (r) {
+    if (CHG_RULE_UI.filterName.trim() && r.name.indexOf(CHG_RULE_UI.filterName.trim()) < 0 && String(r.id).indexOf(CHG_RULE_UI.filterName.trim()) < 0) return false;
+    if (CHG_RULE_UI.filterMode && (r.checkInModes || []).indexOf(CHG_RULE_UI.filterMode) < 0) return false;
+    return true;
+  });
+  const tbody = rows.length ? rows.map(function (r) {
+    const modeTags = (r.checkInModes || []).map(function (m) {
+      const cls = m === '睡眠报告' ? 'tag-blue' : (m === '睡眠监测' ? 'tag-teal' : 'tag-orange');
+      return '<span class="tag ' + cls + '" style="margin:0 4px 4px 0">' + esc(m) + '</span>';
+    }).join('');
+    const linkedSkus = chgSkusByRule(r.id);
+    const skuHtml = linkedSkus.length
+      ? '<div class="chg-sku-list">' + linkedSkus.map(function (s) {
+          return '<span class="chg-sku-tag">' + esc(s.id + '_' + s.name) + '</span>';
+        }).join('') + '</div>'
+      : '<span class="chg-sku-tag empty">暂无关联 SKU</span>';
+    const incType = (r.incentive && r.incentive.incentiveType) || '无激励';
+    return '<tr>' +
+      '<td class="col-center"><b>#' + r.id + '</b></td>' +
+      '<td><div style="font-weight:500;color:#1e293b">' + esc(r.name) + '</div>' +
+        '<div class="chg-title-sub">' + ((r.startDate || r.endDate) ? (esc(r.startDate || '不限') + ' ~ ' + esc(r.endDate || '不限')) : '无时间限制') + '</div></td>' +
+      '<td>' + modeTags + '</td>' +
+      '<td><div class="chg-rule-txt">' + esc(chgRuleSummaryObj(r)) + '</div></td>' +
+      '<td><span class="tag tag-green">' + esc(incType) + '</span></td>' +
+      '<td>' + skuHtml + '</td>' +
+      '<td><div class="chg-ops">' +
+        '<button type="button" class="op-link" data-rule-edit="' + r.id + '">规则编辑</button>' +
+        '<button type="button" class="op-link incentive" data-rule-inc="' + r.id + '">激励编辑</button>' +
+        '<button type="button" class="op-link danger" data-rule-del="' + r.id + '">删除</button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的挑战赛规则</td></tr>';
+
+  return '<div class="page" id="chgRulePage">' +
+    '<div class="branch-tip" style="margin:0 0 12px"><b>第 1 步（规则独立）：</b>' +
+      '<span>在此配置挑战赛打卡方式（支持多选组合）、天数、时长要求与激励（打卡页 H5 为固定页面，由后端读取规则动态下发任务与时长）；配好后前往 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID。</span>' +
+    '</div>' +
+    '<div class="query-card">' +
+      '<div class="q-item"><label>规则ID/名称</label><input type="text" class="inp" id="rule-f-name" placeholder="请输入规则ID或名称" value="' + esc(CHG_RULE_UI.filterName) + '" style="width:190px"></div>' +
+      '<div class="q-item"><label>打卡方式</label><select class="sel" id="rule-f-mode" style="width:140px">' +
+        '<option value="">全部方式</option>' +
+        CHG_CHECKIN_MODES.map(function (m) {
+          return '<option value="' + esc(m) + '"' + (CHG_RULE_UI.filterMode === m ? ' selected' : '') + '>' + esc(m) + '</option>';
+        }).join('') +
+      '</select></div>' +
+      '<div class="q-actions">' +
+        '<button type="button" class="btn primary" id="ruleSearchBtn">搜索</button>' +
+        '<button type="button" class="btn" id="ruleResetBtn">重置</button>' +
+        '<button type="button" class="btn primary" id="ruleAddBtn">＋ 添加规则</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><div class="card-title"><span class="bar"></span>挑战赛规则列表 <span class="card-sub">共 ' + rows.length + ' 条 · 规则与页面彻底解耦，固定打卡页 H5 由后端按规则动态填充任务与时长</span></div></div>' +
+      '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
+        '<col style="width:76px"><col style="width:205px"><col style="width:155px"><col style="width:280px">' +
+        '<col style="width:130px"><col style="width:215px"><col style="width:165px">' +
+      '</colgroup>' +
+      '<thead><tr><th class="col-center">规则ID</th><th>规则名称</th><th>打卡方式（多选）</th><th>打卡规则摘要</th><th>激励方式</th><th>已关联 SKU</th><th>操作</th></tr></thead>' +
+      '<tbody id="chgRuleTbody">' + tbody + '</tbody></table></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function bindChallengeRulePage() {
+  $$('[data-jump-nav]').forEach(function (a) {
+    a.onclick = function () { navigate(a.dataset.jumpNav); };
+  });
+  const sBtn = $('#ruleSearchBtn');
+  if (sBtn) sBtn.onclick = function () {
+    CHG_RULE_UI.filterName = ($('#rule-f-name') || {}).value || '';
+    CHG_RULE_UI.filterMode = ($('#rule-f-mode') || {}).value || '';
+    renderPage();
+  };
+  const rBtn = $('#ruleResetBtn');
+  if (rBtn) rBtn.onclick = function () {
+    CHG_RULE_UI.filterName = '';
+    CHG_RULE_UI.filterMode = '';
+    renderPage();
+  };
+  const addBtn = $('#ruleAddBtn');
+  if (addBtn) addBtn.onclick = function () { openIndependentRuleModal(null); };
+  const tb = $('#chgRuleTbody');
+  if (tb) tb.onclick = function (e) {
+    const eb = e.target.closest('[data-rule-edit]');
+    if (eb) { openIndependentRuleModal(Number(eb.dataset.ruleEdit)); return; }
+    const ib = e.target.closest('[data-rule-inc]');
+    if (ib) { openRuleIncentiveModal(Number(ib.dataset.ruleInc)); return; }
+    const db = e.target.closest('[data-rule-del]');
+    if (db) {
+      const rid = Number(db.dataset.ruleDel);
+      const linked = chgSkusByRule(rid);
+      if (linked.length) {
+        toast('该规则已被 ' + linked.length + ' 个 SKU 关联，请先在「SKU 配置」解绑后再删除', 'error');
+        return;
+      }
+      const idx = CHALLENGE_RULES.findIndex(function (x) { return x.id === rid; });
+      if (idx >= 0) {
+        CHALLENGE_RULES.splice(idx, 1);
+        toast('已删除挑战赛规则 #' + rid);
+        renderPage();
+      }
+    }
+  };
+}
+
+function openIndependentRuleModal(ruleId) {
+  const existing = ruleId ? chgRuleById(ruleId) : null;
+  const st = existing ? {
+    id: existing.id,
+    name: existing.name,
+    checkInModes: (existing.checkInModes || []).slice(),
+    continuous: existing.continuous,
+    startDate: existing.startDate || '',
+    endDate: existing.endDate || '',
+    checkInStart: existing.checkInStart || '',
+    checkInEnd: existing.checkInEnd || '',
+    challengeDays: existing.challengeDays,
+    checkInDays: existing.checkInDays,
+    monitorMinutes: existing.monitorMinutes == null ? 360 : existing.monitorMinutes,
+    audioMinutes: existing.audioMinutes == null ? 20 : existing.audioMinutes,
+    ruleCopy: existing.ruleCopy || ''
+  } : {
+    id: null,
+    name: '',
+    checkInModes: ['睡眠报告'],
+    continuous: '是',
+    startDate: '',
+    endDate: '',
+    checkInStart: '',
+    checkInEnd: '',
+    challengeDays: 10,
+    checkInDays: 5,
+    monitorMinutes: 360,
+    audioMinutes: 20,
+    ruleCopy: ''
+  };
+
+  function redraw() {
+    const hasMonitor = st.checkInModes.indexOf('睡眠监测') >= 0;
+    const hasAudio = st.checkInModes.indexOf('听音频') >= 0;
+    const bodyEl = $('#indRuleBody');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = '<div class="form">' +
+      '<div class="form-item" data-field="irName"><label class="label req">规则名称</label><div class="ctrl"><input type="text" class="inp" id="ir-name" value="' + esc(st.name) + '" placeholder="例如：21天好眠监测+听音频组合规则"></div></div>' +
+      '<div class="form-item" data-field="irModes"><label class="label req">打卡方式</label><div class="ctrl">' +
+        '<div class="cmp-check-wrap">' +
+          CHG_CHECKIN_MODES.map(function (m) {
+            const chk = st.checkInModes.indexOf(m) >= 0;
+            return '<label class="cmp-check-item"><input type="checkbox" data-ir-mode="' + esc(m) + '"' + (chk ? ' checked' : '') + '> ' + esc(m) + '</label>';
+          }).join('') +
+        '</div>' +
+        '<div class="hint">支持多选组合（如「睡眠报告 + 听音频」）；前期也可只勾单一方式</div>' +
+      '</div></div>' +
+      (hasMonitor ? (
+        '<div class="form-item" data-field="irMonitor"><label class="label req">监测时长要求</label><div class="ctrl"><div class="chg-inline">' +
+          '<input type="number" class="inp" id="ir-monitor" value="' + st.monitorMinutes + '" min="1" style="width:120px">' +
+          '<span class="chg-stepper-unit">分钟（勾选「睡眠监测」时必填）</span>' +
+        '</div></div></div>'
+      ) : '') +
+      (hasAudio ? (
+        '<div class="form-item" data-field="irAudio"><label class="label req">听音频时长</label><div class="ctrl"><div class="chg-inline">' +
+          '<input type="number" class="inp" id="ir-audio" value="' + st.audioMinutes + '" min="1" style="width:120px">' +
+          '<span class="chg-stepper-unit">分钟/天（勾选「听音频」时必填）</span>' +
+        '</div></div></div>'
+      ) : '') +
+      '<div class="form-item" data-field="irCont"><label class="label req">是否连续</label><div class="ctrl"><div class="radio-group">' +
+        '<label class="radio"><input type="radio" name="ir-cont" value="是"' + (st.continuous === '是' ? ' checked' : '') + '> 是（连续打卡）</label>' +
+        '<label class="radio"><input type="radio" name="ir-cont" value="否"' + (st.continuous === '否' ? ' checked' : '') + '> 否（累计打卡）</label>' +
+      '</div></div></div>' +
+      '<div class="form-item"><label class="label">生效时间</label><div class="ctrl"><div class="chg-inline">' +
+        '<input type="date" class="inp" id="ir-start" value="' + esc(st.startDate) + '" style="width:165px">' +
+        '<span>至</span>' +
+        '<input type="date" class="inp" id="ir-end" value="' + esc(st.endDate) + '" style="width:165px">' +
+        '<span class="hint">选填，留空不限制</span>' +
+      '</div></div></div>' +
+      '<div class="form-item" data-field="irCheckTime"><label class="label">打卡时间</label><div class="ctrl"><div class="chg-inline">' +
+        '<input type="time" class="inp" id="ir-tstart" value="' + esc(st.checkInStart) + '" style="width:130px">' +
+        '<span>至</span>' +
+        '<input type="time" class="inp" id="ir-tend" value="' + esc(st.checkInEnd) + '" style="width:130px">' +
+        ((st.checkInStart || st.checkInEnd) ? '<button type="button" class="btn sm" id="ir-tclear">清空</button>' : '') +
+        '<span class="hint">选填，默认为空代表全天生效（如 20:00 至 23:00）</span>' +
+      '</div></div></div>' +
+      '<div class="form-item" data-field="irDays"><label class="label req">挑战总天数</label><div class="ctrl"><div class="chg-inline">' +
+        '<input type="number" class="inp" id="ir-cdays" value="' + st.challengeDays + '" min="1" style="width:120px">' +
+        '<span class="chg-stepper-unit">天（挑战总窗口天数）</span>' +
+      '</div></div></div>' +
+      '<div class="form-item"><label class="label req">需打卡天数</label><div class="ctrl"><div class="chg-inline">' +
+        '<input type="number" class="inp" id="ir-kdays" value="' + st.checkInDays + '" min="1" style="width:120px">' +
+        '<span class="chg-stepper-unit">天 / 份（不得大于挑战总天数）</span>' +
+      '</div></div></div>' +
+      '<div class="form-item" data-field="irRuleCopy"><label class="label">活动规则文案</label><div class="ctrl">' +
+        '<textarea id="ir-copy" rows="5" maxlength="1000" placeholder="请输入打卡页展示的活动规则文案（上限 1000 字）">' + esc(st.ruleCopy) + '</textarea>' +
+        '<div class="counter" id="ir-copy-count">' + (st.ruleCopy || '').length + ' / 1000 字</div>' +
+      '</div></div>' +
+    '</div>';
+
+    $('#ir-name').oninput = function () { st.name = this.value; UI.modal.dirty = true; };
+    $$('[data-ir-mode]').forEach(function (chk) {
+      chk.onchange = function () {
+        const m = chk.dataset.irMode;
+        const pos = st.checkInModes.indexOf(m);
+        if (chk.checked && pos < 0) st.checkInModes.push(m);
+        if (!chk.checked && pos >= 0) st.checkInModes.splice(pos, 1);
+        UI.modal.dirty = true;
+        redraw();
+      };
+    });
+    if ($('#ir-monitor')) $('#ir-monitor').oninput = function () { st.monitorMinutes = Number(this.value) || 0; UI.modal.dirty = true; };
+    if ($('#ir-audio')) $('#ir-audio').oninput = function () { st.audioMinutes = Number(this.value) || 0; UI.modal.dirty = true; };
+    $$('input[name="ir-cont"]').forEach(function (r) { r.onchange = function () { if (r.checked) { st.continuous = r.value; UI.modal.dirty = true; } }; });
+    $('#ir-start').onchange = function () { st.startDate = this.value; UI.modal.dirty = true; };
+    $('#ir-end').onchange = function () { st.endDate = this.value; UI.modal.dirty = true; };
+    $('#ir-tstart').onchange = function () { st.checkInStart = this.value; UI.modal.dirty = true; redraw(); };
+    $('#ir-tend').onchange = function () { st.checkInEnd = this.value; UI.modal.dirty = true; redraw(); };
+    if ($('#ir-tclear')) $('#ir-tclear').onclick = function () { st.checkInStart = ''; st.checkInEnd = ''; UI.modal.dirty = true; redraw(); };
+    $('#ir-cdays').oninput = function () { st.challengeDays = Number(this.value) || 0; UI.modal.dirty = true; };
+    $('#ir-kdays').oninput = function () { st.checkInDays = Number(this.value) || 0; UI.modal.dirty = true; };
+    $('#ir-copy').oninput = function () {
+      st.ruleCopy = this.value;
+      const c = $('#ir-copy-count');
+      if (c) c.textContent = st.ruleCopy.length + ' / 1000 字';
+      UI.modal.dirty = true;
+    };
+    renderReviewNotes();
+  }
+
+  openModal({
+    title: existing ? ('编辑挑战赛规则 · #' + existing.id) : '添加挑战赛规则',
+    wide: true,
+    ctx: { type: 'indRuleForm', id: st.id, dirty: false },
+    body: '<div id="indRuleBody"></div>',
+    footer: '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="indRuleSave">保存规则</button>',
+    onMount: function () {
+      redraw();
+      $('#indRuleSave').onclick = function () {
+        if (!st.name.trim()) { toast('请输入规则名称', 'error'); return; }
+        if (!st.checkInModes.length) { toast('请至少选择一种打卡方式', 'error'); return; }
+        if (st.checkInModes.indexOf('睡眠监测') >= 0 && !(st.monitorMinutes > 0)) { toast('请输入有效的监测时长要求', 'error'); return; }
+        if (st.checkInModes.indexOf('听音频') >= 0 && !(st.audioMinutes > 0)) { toast('请输入有效的每日听音频时长', 'error'); return; }
+        if (!(st.challengeDays >= 1 && st.checkInDays >= 1)) { toast('挑战天数与打卡天数须为正整数', 'error'); return; }
+        if (st.checkInDays > st.challengeDays) { toast('需打卡天数不能大于挑战总天数', 'error'); return; }
+        if ((st.checkInStart && !st.checkInEnd) || (!st.checkInStart && st.checkInEnd)) {
+          toast('请同时填写打卡开始时间与结束时间，或都留空表示全天生效', 'error'); return;
+        }
+        if ((st.ruleCopy || '').length > 1000) { toast('活动规则文案不能超过 1000 字', 'error'); return; }
+        if (existing) {
+          Object.assign(existing, {
+            name: st.name.trim(),
+            checkInModes: st.checkInModes.slice(),
+            continuous: st.continuous,
+            startDate: st.startDate,
+            endDate: st.endDate,
+            checkInStart: st.checkInStart,
+            checkInEnd: st.checkInEnd,
+            challengeDays: st.challengeDays,
+            checkInDays: st.checkInDays,
+            monitorMinutes: st.checkInModes.indexOf('睡眠监测') >= 0 ? st.monitorMinutes : null,
+            audioMinutes: st.checkInModes.indexOf('听音频') >= 0 ? st.audioMinutes : null,
+            ruleCopy: (st.ruleCopy || '').trim()
+          });
+          toast('已保存规则 #' + existing.id);
+        } else {
+          const nid = chgRuleIdSeed++;
+          CHALLENGE_RULES.unshift({
+            id: nid,
+            name: st.name.trim(),
+            checkInModes: st.checkInModes.slice(),
+            continuous: st.continuous,
+            startDate: st.startDate,
+            endDate: st.endDate,
+            checkInStart: st.checkInStart,
+            checkInEnd: st.checkInEnd,
+            challengeDays: st.challengeDays,
+            checkInDays: st.checkInDays,
+            monitorMinutes: st.checkInModes.indexOf('睡眠监测') >= 0 ? st.monitorMinutes : null,
+            audioMinutes: st.checkInModes.indexOf('听音频') >= 0 ? st.audioMinutes : null,
+            ruleCopy: (st.ruleCopy || '').trim(),
+            incentive: defaultIncentive()
+          });
+          toast('已新增挑战赛规则 #' + nid + '，请前往「SKU 配置」关联 SKU');
+        }
+        closeModal(true);
+        renderPage();
+      };
+    }
+  });
+}
+
+function openRuleIncentiveModal(ruleId) {
+  const rule = chgRuleById(ruleId);
+  if (!rule) return;
+  const inc = JSON.parse(JSON.stringify(rule.incentive || defaultIncentive()));
+  const linkedSkus = chgSkusByRule(rule.id);
+
+  function needGift() {
+    return inc.incentiveType === '赠送会员' || inc.incentiveType === '全额退款 + 赠送会员';
+  }
+  function redraw() {
+    const el = $('#ruleIncBody');
+    if (!el) return;
+    const giftBlock = needGift() ? (
+      '<div class="form-item" data-field="incGiftMap"><label class="label req">赠送会员SKU关联</label><div class="ctrl">' +
+        (linkedSkus.length ? linkedSkus.map(function (s) {
+          const cur = (inc.giftMap && inc.giftMap[s.id]) || '';
+          return '<div class="chg-card-box" style="max-width:520px;margin-bottom:8px">' +
+            '<div style="font-size:12.5px;font-weight:600;color:#26303d">关联 SKU：' + esc(s.label) + '</div>' +
+            '<select class="sel" data-rinc-gift="' + esc(s.id) + '">' +
+              '<option value="">请选择赠送的 SKU_ID（匹配 SKU 配置表）</option>' +
+              CHALLENGE_GIFT_SKU_POOL.map(function (g) {
+                return '<option value="' + esc(g.id) + '"' + (cur === g.id ? ' selected' : '') + '>' + esc(g.label) + '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>';
+        }).join('') : '<div class="empty-tip">暂无 SKU 关联此规则，请先在「SKU 配置」里将挑战赛 SKU 关联到规则 #' + rule.id + '</div>') +
+      '</div></div>'
+    ) : '';
+
+    el.innerHTML = '<div class="form">' +
+      '<div class="form-item"><label class="label req">是否有激励</label><div class="ctrl"><div class="radio-group">' +
+        ['全额退款', '赠送会员', '全额退款 + 赠送会员', '无激励'].map(function (t) {
+          return '<label class="radio"><input type="radio" name="rinc-type" value="' + esc(t) + '"' + (inc.incentiveType === t ? ' checked' : '') + '> ' + esc(t) + '</label>';
+        }).join('') +
+      '</div></div></div>' +
+      giftBlock +
+    '</div>';
+
+    $$('input[name="rinc-type"]').forEach(function (r) {
+      r.onchange = function () { if (r.checked) { inc.incentiveType = r.value; UI.modal.dirty = true; redraw(); } };
+    });
+    $$('[data-rinc-gift]').forEach(function (sel) {
+      sel.onchange = function () {
+        if (!inc.giftMap) inc.giftMap = {};
+        inc.giftMap[sel.dataset.rincGift] = sel.value;
+        UI.modal.dirty = true;
+      };
+    });
+  }
+
+  openModal({
+    title: '激励编辑 · 规则 #' + rule.id + '（' + rule.name + '）',
+    wide: true,
+    ctx: { type: 'ruleIncentive', id: rule.id, dirty: false },
+    body: '<div id="ruleIncBody"></div>',
+    footer: '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="ruleIncSave">保存激励</button>',
+    onMount: function () {
+      redraw();
+      $('#ruleIncSave').onclick = function () {
+        if (needGift()) {
+          if (!linkedSkus.length) { toast('请先在「SKU 配置」中为该规则关联至少一个 SKU', 'error'); return; }
+          for (let i = 0; i < linkedSkus.length; i++) {
+            if (!(inc.giftMap && inc.giftMap[linkedSkus[i].id])) {
+              toast('请为 SKU ' + linkedSkus[i].id + ' 选择赠送的 SKU_ID', 'error');
+              return;
+            }
+          }
+        }
+        rule.incentive = inc;
+        toast('已保存规则 #' + rule.id + ' 的激励配置');
+        closeModal(true);
+        renderPage();
+      };
+    }
+  });
+}
+
+/* =========================================================
+   运营配置 · SKU 配置（挑战赛规则关联媒介）
+   ========================================================= */
+const SKU_UI = { filterKw: '', filterChg: '' };
+
+function skuConfigPageHTML() {
+  const rows = CHALLENGE_SKU_POOL.filter(function (s) {
+    if (SKU_UI.filterKw.trim() && s.id.indexOf(SKU_UI.filterKw.trim()) < 0 && s.name.indexOf(SKU_UI.filterKw.trim()) < 0) return false;
+    if (SKU_UI.filterChg === 'yes' && !s.isChallenge) return false;
+    if (SKU_UI.filterChg === 'no' && s.isChallenge) return false;
+    return true;
+  });
+  const tbody = rows.length ? rows.map(function (s) {
+    const rule = s.isChallenge ? chgRuleById(s.challengeRuleId) : null;
+    const ruleCell = s.isChallenge
+      ? (rule
+          ? '<div><span class="tag tag-teal">规则 #' + rule.id + ' · ' + esc(rule.name) + '</span><div class="chg-title-sub">' + esc(chgRuleSummaryObj(rule)) + '</div></div>'
+          : '<span class="tag tag-orange">已标记挑战赛，未关联规则ID</span>')
+      : '<span style="color:#94a3b8">—</span>';
+    return '<tr>' +
+      '<td class="col-center"><b>' + esc(s.id) + '</b></td>' +
+      '<td><div style="font-weight:500;color:#1e293b">' + esc(s.name) + '</div><div class="chg-title-sub">' + esc(s.label) + '</div></td>' +
+      '<td class="col-center">¥' + s.price + '</td>' +
+      '<td class="col-center">' + (s.isChallenge ? '<span class="tag tag-green">是</span>' : '<span class="tag tag-gray">否</span>') + '</td>' +
+      '<td>' + ruleCell + '</td>' +
+      '<td>' + esc(s.scene || '—') + '</td>' +
+      '<td><div class="chg-ops"><button type="button" class="op-link" data-sku-edit="' + esc(s.id) + '">编辑关联</button></div></td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的 SKU</td></tr>';
+
+  return '<div class="page" id="skuConfigPage">' +
+    '<div class="branch-tip" style="margin:0 0 12px"><b>第 2 步（SKU 做媒介）：</b>' +
+      '<span>原「是否是挑战赛」不再写死 21天/36天，改为<b>下拉关联「挑战赛规则 ID」</b>；无论用户在全屏弹窗还是 <a href="javascript:void(0)" data-jump-nav="challengeConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">挑战赛页面配置</a> 购买该 SKU，支付后均自动进入对应规则与打卡页。</span>' +
+    '</div>' +
+    '<div class="query-card">' +
+      '<div class="q-item"><label>SKU ID/名称</label><input type="text" class="inp" id="sku-f-kw" placeholder="请输入SKU ID或名称" value="' + esc(SKU_UI.filterKw) + '" style="width:190px"></div>' +
+      '<div class="q-item"><label>是否是挑战赛</label><select class="sel" id="sku-f-chg" style="width:130px">' +
+        '<option value=""' + (SKU_UI.filterChg === '' ? ' selected' : '') + '>全部</option>' +
+        '<option value="yes"' + (SKU_UI.filterChg === 'yes' ? ' selected' : '') + '>是</option>' +
+        '<option value="no"' + (SKU_UI.filterChg === 'no' ? ' selected' : '') + '>否</option>' +
+      '</select></div>' +
+      '<div class="q-actions">' +
+        '<button type="button" class="btn primary" id="skuSearchBtn">搜索</button>' +
+        '<button type="button" class="btn" id="skuResetBtn">重置</button>' +
+        '<button type="button" class="btn primary" id="skuAddBtn">＋ 添加 SKU</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><div class="card-title"><span class="bar"></span>SKU 配置列表 <span class="card-sub">共 ' + rows.length + ' 条 · 挑战赛 SKU 通过关联规则 ID 统一驱动打卡判定</span></div></div>' +
+      '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
+        '<col style="width:82px"><col style="width:210px"><col style="width:78px"><col style="width:104px">' +
+        '<col style="width:320px"><col style="width:155px"><col style="width:92px">' +
+      '</colgroup>' +
+      '<thead><tr><th class="col-center">SKU ID</th><th>SKU 名称</th><th class="col-center">价格</th><th class="col-center">是否是挑战赛</th><th>关联挑战赛规则 ID</th><th>适用投放入口</th><th>操作</th></tr></thead>' +
+      '<tbody id="skuTbody">' + tbody + '</tbody></table></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function bindSkuConfigPage() {
+  $$('[data-jump-nav]').forEach(function (a) {
+    a.onclick = function () { navigate(a.dataset.jumpNav); };
+  });
+  $('#skuSearchBtn').onclick = function () {
+    SKU_UI.filterKw = ($('#sku-f-kw') || {}).value || '';
+    SKU_UI.filterChg = ($('#sku-f-chg') || {}).value || '';
+    renderPage();
+  };
+  $('#skuResetBtn').onclick = function () {
+    SKU_UI.filterKw = '';
+    SKU_UI.filterChg = '';
+    renderPage();
+  };
+  $('#skuAddBtn').onclick = function () { openSkuEditModal(null); };
+  $('#skuTbody').onclick = function (e) {
+    const eb = e.target.closest('[data-sku-edit]');
+    if (eb) openSkuEditModal(eb.dataset.skuEdit);
+  };
+}
+
+function openSkuEditModal(skuId) {
+  const existing = skuId ? CHALLENGE_SKU_POOL.find(function (x) { return x.id === String(skuId); }) : null;
+  const st = existing ? {
+    id: existing.id,
+    name: existing.name,
+    price: existing.price,
+    isChallenge: !!existing.isChallenge,
+    challengeRuleId: existing.challengeRuleId || '',
+    scene: existing.scene || ''
+  } : {
+    id: String(5201 + CHALLENGE_SKU_POOL.length),
+    name: '',
+    price: 98,
+    isChallenge: true,
+    challengeRuleId: CHALLENGE_RULES[0] ? CHALLENGE_RULES[0].id : '',
+    scene: '挑战赛H5 / 全屏弹窗'
+  };
+
+  function redraw() {
+    const el = $('#skuModalBody');
+    if (!el) return;
+    el.innerHTML = '<div class="form">' +
+      '<div class="form-item"><label class="label req">SKU ID</label><div class="ctrl"><input type="text" class="inp" id="sk-id" value="' + esc(st.id) + '"' + (existing ? ' disabled' : '') + '></div></div>' +
+      '<div class="form-item"><label class="label req">SKU 名称</label><div class="ctrl"><input type="text" class="inp" id="sk-name" value="' + esc(st.name) + '" placeholder="例如：12个月超级会员挑战赛"></div></div>' +
+      '<div class="form-item"><label class="label req">售价（元）</label><div class="ctrl"><input type="number" class="inp" id="sk-price" value="' + st.price + '" min="0" style="width:140px"></div></div>' +
+      '<div class="form-item" data-field="skuIsChg"><label class="label req">是否是挑战赛</label><div class="ctrl"><div class="radio-group">' +
+        '<label class="radio"><input type="radio" name="sk-chg" value="yes"' + (st.isChallenge ? ' checked' : '') + '> 是</label>' +
+        '<label class="radio"><input type="radio" name="sk-chg" value="no"' + (!st.isChallenge ? ' checked' : '') + '> 否</label>' +
+      '</div></div></div>' +
+      (st.isChallenge ? (
+        '<div class="form-item" data-field="skuRule"><label class="label req">关联挑战赛规则ID</label><div class="ctrl">' +
+          '<select class="sel" id="sk-rule">' +
+            '<option value="">请选择挑战赛规则（取自「挑战赛规则配置」）</option>' +
+            CHALLENGE_RULES.map(function (r) {
+              return '<option value="' + r.id + '"' + (String(st.challengeRuleId) === String(r.id) ? ' selected' : '') + '>#' + r.id + ' · ' + esc(r.name) + '（' + esc((r.checkInModes || []).join('+')) + ' / ' + r.challengeDays + '天打卡' + r.checkInDays + '天）</option>';
+            }).join('') +
+          '</select>' +
+          '<div class="hint">替代原写死的 21天/36天 选项；任意入口购买该 SKU 均按此规则判定打卡与发奖</div>' +
+        '</div></div>'
+      ) : '') +
+      '<div class="form-item"><label class="label">适用投放入口</label><div class="ctrl"><input type="text" class="inp" id="sk-scene" value="' + esc(st.scene) + '" placeholder="如：挑战赛H5 / 全屏弹窗"></div></div>' +
+    '</div>';
+
+    if ($('#sk-id')) $('#sk-id').oninput = function () { st.id = this.value.trim(); UI.modal.dirty = true; };
+    $('#sk-name').oninput = function () { st.name = this.value; UI.modal.dirty = true; };
+    $('#sk-price').oninput = function () { st.price = Number(this.value) || 0; UI.modal.dirty = true; };
+    $$('input[name="sk-chg"]').forEach(function (r) {
+      r.onchange = function () {
+        if (r.checked) {
+          st.isChallenge = r.value === 'yes';
+          if (!st.isChallenge) st.challengeRuleId = '';
+          UI.modal.dirty = true;
+          redraw();
+        }
+      };
+    });
+    if ($('#sk-rule')) $('#sk-rule').onchange = function () { st.challengeRuleId = this.value ? Number(this.value) : ''; UI.modal.dirty = true; };
+    $('#sk-scene').oninput = function () { st.scene = this.value; UI.modal.dirty = true; };
+    renderReviewNotes();
+  }
+
+  openModal({
+    title: existing ? ('编辑 SKU · ' + existing.id) : '添加 SKU',
+    wide: false,
+    ctx: { type: 'skuForm', id: st.id, dirty: false },
+    body: '<div id="skuModalBody"></div>',
+    footer: '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="skuSaveBtn">保存</button>',
+    onMount: function () {
+      redraw();
+      $('#skuSaveBtn').onclick = function () {
+        if (!st.id.trim() || !st.name.trim()) { toast('请填写 SKU ID 与名称', 'error'); return; }
+        if (st.isChallenge && !st.challengeRuleId) { toast('挑战赛 SKU 必须关联一个挑战赛规则 ID', 'error'); return; }
+        const label = st.id.trim() + '_' + st.name.trim() + '_' + st.price;
+        if (existing) {
+          existing.name = st.name.trim();
+          existing.price = st.price;
+          existing.label = label;
+          existing.isChallenge = st.isChallenge;
+          existing.challengeRuleId = st.isChallenge ? Number(st.challengeRuleId) : null;
+          existing.scene = st.scene.trim();
+          toast('已保存 SKU ' + existing.id + ' 的规则关联');
+        } else {
+          if (CHALLENGE_SKU_POOL.some(function (x) { return x.id === st.id.trim(); })) {
+            toast('SKU ID 已存在', 'error'); return;
+          }
+          CHALLENGE_SKU_POOL.unshift({
+            id: st.id.trim(),
+            name: st.name.trim(),
+            price: st.price,
+            label: label,
+            isChallenge: st.isChallenge,
+            challengeRuleId: st.isChallenge ? Number(st.challengeRuleId) : null,
+            scene: st.scene.trim()
+          });
+          toast('已新增 SKU ' + st.id.trim());
+        }
+        closeModal(true);
+        renderPage();
+      };
+    }
   });
 }
 
@@ -2430,10 +3066,13 @@ function pickLocalImage(cb) {
 }
 
 function chgSkuSelectHTML(val, extraAttrs) {
+  const list = CHALLENGE_SKU_POOL.filter(function (s) { return s.isChallenge; });
   return '<select class="sel" ' + (extraAttrs || '') + '>' +
-    '<option value="">请选择关联 SKU_ID</option>' +
-    CHALLENGE_SKU_POOL.map(function (s) {
-      return '<option value="' + esc(s.id) + '"' + (String(val) === s.id ? ' selected' : '') + '>' + esc(s.label) + '</option>';
+    '<option value="">请选择已关联规则的挑战赛 SKU_ID</option>' +
+    list.map(function (s) {
+      const rule = chgRuleById(s.challengeRuleId);
+      const tag = rule ? (' [规则#' + rule.id + ' ' + rule.name + ']') : ' [未绑定规则]';
+      return '<option value="' + esc(s.id) + '"' + (String(val) === s.id ? ' selected' : '') + '>' + esc(s.label + tag) + '</option>';
     }).join('') +
   '</select>';
 }
@@ -2690,6 +3329,7 @@ function openChallengePageModal(id) {
   const locked = item.status === 'on';
   const p = JSON.parse(JSON.stringify(item.page || {}));
   if (!p.skus || !p.skus.length) p.skus = [{ skuId: '', img: '' }];
+  if (!p.skuLayout) p.skuLayout = '竖排排列';
   if (!p.detailImgs) p.detailImgs = [];
   if (!p.buyButtons || !p.buyButtons.length) p.buyButtons = [{ skuId: '', img: '' }];
   if (!p.buttonBgColor) p.buttonBgColor = '#0F9F9F';
@@ -2697,8 +3337,18 @@ function openChallengePageModal(id) {
   function renderSkuCards(arr, kind) {
     const canDel = arr.length >= 2;
     return arr.map(function (s, idx) {
+      const sortBtns = kind === 'sku' && arr.length >= 2
+        ? '<div style="display:flex;gap:4px;margin-bottom:6px;align-items:center;justify-content:space-between">' +
+            '<span style="font-size:12px;font-weight:600;color:#4a5563">排序 #' + (idx + 1) + '</span>' +
+            '<div style="display:flex;gap:4px">' +
+              '<button type="button" class="btn sm" data-pg-move="' + kind + '" data-idx="' + idx + '" data-dir="-1"' + (idx === 0 ? ' disabled' : '') + '>↑ 上移</button>' +
+              '<button type="button" class="btn sm" data-pg-move="' + kind + '" data-idx="' + idx + '" data-dir="1"' + (idx === arr.length - 1 ? ' disabled' : '') + '>↓ 下移</button>' +
+            '</div>' +
+          '</div>'
+        : '';
       return '<div class="chg-card-row">' +
         '<div class="chg-card-box">' +
+          sortBtns +
           chgSkuSelectHTML(s.skuId, 'data-pg-sku="' + kind + '" data-idx="' + idx + '"') +
           '<div class="chg-upload-grid">' +
             chgUploadTileHTML(s.img, { label: kind === 'sku' ? '上传SKU图' : '上传按钮图', attrs: 'data-pg-img="' + kind + '" data-idx="' + idx + '"' }) +
@@ -2716,7 +3366,7 @@ function openChallengePageModal(id) {
       '<div class="chg-upload-tile" data-pg-detail-add="1"><span class="plus">＋</span><span class="utxt">添加详情图</span></div>';
   }
 
-  const pgBanner = locked ? '<div class="chg-readonly-banner">当前挑战赛处于「已上架」状态，仅支持查看，不可保存。如需修改请先在列表点击「下架」。</div>' : '';
+  const pgBanner = locked ? '<div class="chg-readonly-banner">当前挑战赛页面处于「已上架」状态，仅支持查看，不可保存。如需修改请先在列表点击「下架」。</div>' : '';
   const body = pgBanner + '<div class="form' + (locked ? ' chg-readonly-scope' : '') + '" id="chgPageForm">' +
     '<div class="form-item" data-field="pgRule"><label class="label">活动规则</label><div class="ctrl">' +
       '<div class="chg-upload-grid" id="pgRuleWrap">' + chgUploadTileHTML(p.ruleImg, { label: '上传活动规则图' }) + '</div>' +
@@ -2724,10 +3374,16 @@ function openChallengePageModal(id) {
     '<div class="form-item" data-field="pgHero"><label class="label">头图</label><div class="ctrl">' +
       '<div class="chg-upload-grid" id="pgHeroWrap">' + chgUploadTileHTML(p.heroImg, { label: '上传头图' }) + '</div>' +
     '</div></div>' +
+    '<div class="form-item" data-field="pgSkuLayout"><label class="label">SKU排列方式</label><div class="ctrl">' +
+      '<div class="radio-group">' +
+        '<label class="radio"><input type="radio" name="pg-sku-layout" value="竖排排列"' + (p.skuLayout === '竖排排列' ? ' checked' : '') + '> 竖排排列</label>' +
+        '<label class="radio"><input type="radio" name="pg-sku-layout" value="横排排列"' + (p.skuLayout === '横排排列' ? ' checked' : '') + '> 横排排列</label>' +
+      '</div>' +
+    '</div></div>' +
     '<div class="form-item" data-field="pgSkus"><label class="label">SKU配置 + 图</label><div class="ctrl">' +
       '<div class="chg-card-list" id="pgSkuList">' + renderSkuCards(p.skus, 'sku') + '</div>' +
       '<div style="margin-top:8px"><button type="button" class="btn primary sm" data-pg-add="sku">＋ 添加SKU</button>' +
-      '<span class="hint" style="margin-left:8px">默认展示 1 个，2 个及以上时卡片右侧可删除</span></div>' +
+      '<span class="hint" style="margin-left:8px">默认展示 1 个，2 个及以上支持上下排序与删除；所选 SKU 须已在「SKU 配置」关联挑战赛规则</span></div>' +
     '</div></div>' +
     '<div class="form-item" data-field="pgDetails"><label class="label">页面详情</label><div class="ctrl">' +
       '<div class="chg-upload-grid" id="pgDetailWrap">' + renderDetailGrid() + '</div>' +
@@ -2765,6 +3421,11 @@ function openChallengePageModal(id) {
         $('#pgBtnList').innerHTML = renderSkuCards(p.buyButtons, 'btn');
       }
       form.addEventListener('change', function (e) {
+        if (e.target.name === 'pg-sku-layout') {
+          p.skuLayout = e.target.value;
+          UI.modal.dirty = true;
+          return;
+        }
         const sel = e.target.closest('[data-pg-sku]');
         if (sel) {
           const arr = sel.dataset.pgSku === 'sku' ? p.skus : p.buyButtons;
@@ -2787,6 +3448,21 @@ function openChallengePageModal(id) {
         }
       });
       form.addEventListener('click', function (e) {
+        const moveBtn = e.target.closest('[data-pg-move]');
+        if (moveBtn) {
+          const arr = moveBtn.dataset.pgMove === 'sku' ? p.skus : p.buyButtons;
+          const idx = Number(moveBtn.dataset.idx);
+          const dir = Number(moveBtn.dataset.dir);
+          const next = idx + dir;
+          if (next >= 0 && next < arr.length) {
+            const tmp = arr[idx];
+            arr[idx] = arr[next];
+            arr[next] = tmp;
+            UI.modal.dirty = true;
+            refreshAll();
+          }
+          return;
+        }
         const addBtn = e.target.closest('[data-pg-add]');
         if (addBtn) {
           const arr = addBtn.dataset.pgAdd === 'sku' ? p.skus : p.buyButtons;
@@ -3553,186 +4229,348 @@ function bindCompliancePage() {
 }
 
 /* =========================================================
-   运营配置 · 下单弹窗合规控制（仅合规时间配置 + 服务端只读文案示例）
+   运营配置 · 下单弹窗合规控制（列表 + 添加/编辑弹窗 · 新增平台字段）
    ========================================================= */
-function defaultOrderPopupCompliance() {
-  return {
-    times: [
-      { days: [1, 2, 3, 4, 5], start: '08:00', end: '20:00' }
-    ]
-  };
+const OPC_PLATFORMS = ['IOS', 'OPPO', '华为', '鸿蒙', '安卓其他'];
+let opcIdSeed = 3;
+const OPC_STATE = {
+  filterPlatform: '',
+  list: [
+    {
+      id: 1,
+      platforms: ['IOS', '华为', '鸿蒙'],
+      times: [{ days: [1, 2, 3, 4, 5], start: '08:00', end: '20:00' }],
+      updatedAt: '2026-12-14 14:20:00'
+    },
+    {
+      id: 2,
+      platforms: ['OPPO', '安卓其他'],
+      times: [{ days: [1, 2, 3, 4, 5, 6, 7], start: '09:00', end: '18:00' }],
+      updatedAt: '2026-12-15 11:05:12'
+    }
+  ]
+};
+
+function opcTimeSummary(times) {
+  if (!times || !times.length) return '未配置合规时段（全天自动展示激进文案）';
+  return times.map(function (t) { return cmpFormatDays(t.days) + ' ' + t.start + '-' + t.end; }).join('；');
 }
-let ORDER_POPUP_CMP = defaultOrderPopupCompliance();
 
 function orderPopupCompliancePageHTML() {
-  const times = ORDER_POPUP_CMP.times || [];
-  const summary = times.length
-    ? times.map(function (t) { return cmpFormatDays(t.days) + ' ' + t.start + '-' + t.end; }).join('，')
-    : '未配置合规时段（全天自动展示激进文案）';
+  const fPlat = OPC_STATE.filterPlatform;
+  const rows = OPC_STATE.list.filter(function (item) {
+    if (fPlat && (item.platforms || []).indexOf(fPlat) < 0) return false;
+    return true;
+  });
 
-  const usedByOther = function (rowIdx, dayVal) {
-    return times.some(function (t, i) { return i !== rowIdx && (t.days || []).indexOf(dayVal) >= 0; });
-  };
-  const allUsedDays = new Set();
-  times.forEach(function (t) { (t.days || []).forEach(function (d) { allUsedDays.add(d); }); });
-  const canAddMore = allUsedDays.size < 7;
-
-  const timeRowsHTML = times.length ? times.map(function (t, idx) {
-    const startOpts = CMP_TIME_OPTS.slice(0, -1).map(function (v) {
-      return '<option value="' + v + '"' + (t.start === v ? ' selected' : '') + '>' + v + '</option>';
+  const tbody = rows.length ? rows.map(function (item) {
+    const platTags = (item.platforms || []).map(function (p) {
+      return '<span class="tag tag-teal" style="margin:0 4px 4px 0">' + esc(p) + '</span>';
     }).join('');
-    const endOpts = CMP_TIME_OPTS.map(function (v) {
-      return '<option value="' + v + '"' + (t.end === v ? ' selected' : '') + '>' + v + '</option>';
-    }).join('');
-    return '<div class="cmp-time-row">' +
-      '<div class="cmp-week-group">' +
-        CMP_DAYS.map(function (d) {
-          const active = t.days.indexOf(d.v) >= 0;
-          const taken = !active && usedByOther(idx, d.v);
-          return '<button type="button" class="cmp-day-chip' + (active ? ' active' : '') + '" data-opc-day="' + idx + '" data-day="' + d.v + '"' + (taken ? ' disabled title="该天已在其他时段中配置，每天仅支持一条时间数据"' : '') + '>' + d.l + '</button>';
-        }).join('') +
-      '</div>' +
-      '<div class="cmp-time-range">' +
-        '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="start">' + startOpts + '</select>' +
-        '<span class="cmp-time-sep">至</span>' +
-        '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="end">' + endOpts + '</select>' +
-      '</div>' +
-      '<button type="button" class="chg-del-round" title="删除该时段" data-opc-del="' + idx + '">✕</button>' +
-    '</div>';
-  }).join('') : '<div class="opc-empty-time">当前未配置任何合规生效时间段：所有时段将自动展示下方「激进版下单弹窗文案」。点击「＋ 添加日期」可配置合规生效时段。</div>';
+    const sum = opcTimeSummary(item.times);
+    return '<tr>' +
+      '<td class="col-center"><b>' + item.id + '</b></td>' +
+      '<td>' + platTags + '</td>' +
+      '<td><div class="chg-rule-txt">' + esc(sum) + '</div></td>' +
+      '<td style="font-size:12px;color:#64748b">' + esc(item.updatedAt || '—') + '</td>' +
+      '<td><div class="chg-ops">' +
+        '<button type="button" class="op-link" data-opc-edit="' + item.id + '">编辑</button>' +
+        '<button type="button" class="op-link danger" data-opc-del-row="' + item.id + '">删除</button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join('') : '<tr><td colspan="5" style="text-align:center;color:#98a2b3;padding:36px 0">暂无下单弹窗合规控制配置，点击右上角「＋ 添加」新增</td></tr>';
 
   return '<div class="page" id="opcPage">' +
-    '<div class="cmp-card">' +
-      '<div class="cmp-card-head">' +
-        '<div class="cmp-card-title">' +
-          '<span class="bar"></span>' +
-          '<span>合规配置</span>' +
-          '<span class="cmp-summary" id="opcSummary">' + esc(summary) + '</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="cmp-card-body"><div class="form" style="padding:2px 0">' +
-        '<div class="form-item" id="opc-time-row">' +
-          '<label class="label">生效时间</label>' +
-          '<div class="ctrl">' +
-            '<div class="cmp-time-list">' + timeRowsHTML + '</div>' +
-            '<div style="margin-top:4px">' +
-              '<button type="button" class="btn sm" id="opcAddBtn" data-opc-add="1"' + (canAddMore ? '' : ' disabled title="周一至周日 7 天均已配置"') + '>＋ 添加日期</button>' +
-              '<span class="hint" style="margin-left:10px">周一至周日每天仅支持配置 1 条时间数据（24 小时制）；未配置或非命中时段自动展示激进文案</span>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div></div>' +
-    '</div>' +
-
-    '<div class="cmp-card" id="opcSampleCard">' +
-      '<div class="cmp-card-head">' +
-        '<div class="cmp-card-title">' +
-          '<span class="bar aggressive"></span>' +
-          '<span>下单弹窗文案示例</span>' +
-          '<span class="tag tag-gray">服务端取值 · 只读不可修改</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="cmp-card-body">' +
-        '<div class="opc-readonly-grid">' +
-          '<div class="opc-sample-box">' +
-            '<div class="opc-sample-head">' +
-              '<span class="opc-sample-title">合规版下单弹窗文案</span>' +
-              '<span class="tag tag-teal">命中上方合规时段展示</span>' +
-            '</div>' +
-            '<div class="opc-sample-row"><b>VIP 包年（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 365 天自动从支付账户扣款 98 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
-            '<div class="opc-sample-row"><b>VIP 包月（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 31 天自动从支付账户扣款 48 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
-          '</div>' +
-          '<div class="opc-sample-box">' +
-            '<div class="opc-sample-head">' +
-              '<span class="opc-sample-title">激进版下单弹窗文案</span>' +
-              '<span class="tag tag-orange">未配置 / 非合规时段自动展示</span>' +
-            '</div>' +
-            '<div class="opc-sample-row"><b>通用自动续订套餐（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。</div>' +
-            '<div class="hint" style="margin-top:2px">※ 以上文案内容由服务端统一维护与下发，本页仅作只读预览，不支持后台编辑修改。</div>' +
-          '</div>' +
-        '</div>' +
+    '<div class="query-card">' +
+      '<div class="q-item"><label>平台</label><select class="sel" id="opcFilterPlatform" style="width:150px">' +
+        '<option value="">全部平台</option>' +
+        OPC_PLATFORMS.map(function (p) {
+          return '<option value="' + esc(p) + '"' + (fPlat === p ? ' selected' : '') + '>' + esc(p) + '</option>';
+        }).join('') +
+      '</select></div>' +
+      '<div class="q-actions">' +
+        '<button type="button" class="btn primary" id="opcSearchBtn">搜索</button>' +
+        '<button type="button" class="btn" id="opcResetBtn">重置</button>' +
+        '<button type="button" class="btn primary" id="opcAddConfigBtn">＋ 添加</button>' +
       '</div>' +
     '</div>' +
-
-    '<div class="cmp-footer-bar">' +
-      '<button type="button" class="btn primary" id="opcSaveBtn" data-opc-save="1">保存配置</button>' +
+    '<div class="card">' +
+      '<div class="card-head">' +
+        '<div class="card-title"><span class="bar"></span>下单弹窗合规控制列表 <span class="card-sub">共 ' + rows.length + ' 条 · 按平台配置合规生效时段，未命中或未配置时段自动展示激进文案</span></div>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
+        '<col style="width:72px"><col style="width:260px"><col style="width:420px"><col style="width:165px"><col style="width:115px">' +
+      '</colgroup>' +
+      '<thead><tr><th class="col-center">ID</th><th>平台</th><th>合规生效时间（未命中走激进文案）</th><th>更新时间</th><th>操作</th></tr></thead>' +
+      '<tbody id="opcTbody">' + tbody + '</tbody></table></div>' +
     '</div>' +
   '</div>';
 }
 
 function bindOrderPopupCompliancePage() {
-  const root = $('#opcPage');
-  if (!root) return;
-  root.addEventListener('click', function (e) {
-    const dayBtn = e.target.closest('[data-opc-day]');
-    if (dayBtn && !dayBtn.disabled) {
-      const idx = Number(dayBtn.dataset.opcDay);
-      const day = Number(dayBtn.dataset.day);
-      const arr = ORDER_POPUP_CMP.times[idx].days;
-      const pos = arr.indexOf(day);
-      if (pos >= 0) {
-        arr.splice(pos, 1);
-      } else {
-        const dup = ORDER_POPUP_CMP.times.some(function (t, i) { return i !== idx && t.days.indexOf(day) >= 0; });
-        if (dup) { toast('该天已在其他时段中配置，每天只能有一条时间数据', 'error'); return; }
-        arr.push(day);
+  const sBtn = $('#opcSearchBtn');
+  if (sBtn) sBtn.onclick = function () {
+    OPC_STATE.filterPlatform = ($('#opcFilterPlatform') || {}).value || '';
+    renderPage();
+  };
+  const rBtn = $('#opcResetBtn');
+  if (rBtn) rBtn.onclick = function () {
+    OPC_STATE.filterPlatform = '';
+    renderPage();
+  };
+  const addBtn = $('#opcAddConfigBtn');
+  if (addBtn) addBtn.onclick = function () { openOpcModal(null); };
+  const tbody = $('#opcTbody');
+  if (tbody) tbody.onclick = function (e) {
+    const eb = e.target.closest('[data-opc-edit]');
+    if (eb) { openOpcModal(Number(eb.dataset.opcEdit)); return; }
+    const db = e.target.closest('[data-opc-del-row]');
+    if (db) {
+      const id = Number(db.dataset.opcDelRow);
+      const idx = OPC_STATE.list.findIndex(function (x) { return x.id === id; });
+      if (idx >= 0) {
+        OPC_STATE.list.splice(idx, 1);
+        toast('已删除配置 ID ' + id);
+        renderPage();
       }
-      renderPage();
-      return;
     }
-    if (e.target.closest('[data-opc-add]')) {
-      const used = new Set();
-      ORDER_POPUP_CMP.times.forEach(function (t) { (t.days || []).forEach(function (d) { used.add(d); }); });
-      const remain = [1, 2, 3, 4, 5, 6, 7].filter(function (d) { return !used.has(d); });
-      if (!remain.length) {
-        toast('周一至周日 7 天均已配置，每天只能有一条时间数据', 'error');
+  };
+}
+
+function openOpcModal(editId) {
+  const existing = editId ? OPC_STATE.list.find(function (x) { return x.id === editId; }) : null;
+  const draft = existing ? {
+    id: existing.id,
+    platforms: (existing.platforms || []).slice(),
+    times: JSON.parse(JSON.stringify(existing.times || []))
+  } : {
+    id: null,
+    platforms: [],
+    times: [{ days: [1, 2, 3, 4, 5], start: '08:00', end: '20:00' }]
+  };
+
+  function redraw() {
+    const bodyEl = $('#opcModalBody');
+    if (!bodyEl) return;
+    const times = draft.times || [];
+    const summary = opcTimeSummary(times);
+    const usedByOther = function (rowIdx, dayVal) {
+      return times.some(function (t, i) { return i !== rowIdx && (t.days || []).indexOf(dayVal) >= 0; });
+    };
+    const allUsedDays = new Set();
+    times.forEach(function (t) { (t.days || []).forEach(function (d) { allUsedDays.add(d); }); });
+    const canAddMore = allUsedDays.size < 7;
+    const allPlatSelected = draft.platforms.length === OPC_PLATFORMS.length;
+
+    const timeRowsHTML = times.length ? times.map(function (t, idx) {
+      const startOpts = CMP_TIME_OPTS.slice(0, -1).map(function (v) {
+        return '<option value="' + v + '"' + (t.start === v ? ' selected' : '') + '>' + v + '</option>';
+      }).join('');
+      const endOpts = CMP_TIME_OPTS.map(function (v) {
+        return '<option value="' + v + '"' + (t.end === v ? ' selected' : '') + '>' + v + '</option>';
+      }).join('');
+      return '<div class="cmp-time-row">' +
+        '<div class="cmp-week-group">' +
+          CMP_DAYS.map(function (d) {
+            const active = t.days.indexOf(d.v) >= 0;
+            const taken = !active && usedByOther(idx, d.v);
+            return '<button type="button" class="cmp-day-chip' + (active ? ' active' : '') + '" data-opc-day="' + idx + '" data-day="' + d.v + '"' + (taken ? ' disabled title="该天已在其他时段中配置，每天仅支持一条时间数据"' : '') + '>' + d.l + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="cmp-time-range">' +
+          '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="start">' + startOpts + '</select>' +
+          '<span class="cmp-time-sep">至</span>' +
+          '<select class="sel cmp-time-sel" data-opc-time="' + idx + '" data-bound="end">' + endOpts + '</select>' +
+        '</div>' +
+        '<button type="button" class="chg-del-round" title="删除该时段" data-opc-del="' + idx + '">✕</button>' +
+      '</div>';
+    }).join('') : '<div class="opc-empty-time">当前未配置任何合规生效时间段：所有时段将自动展示下方「激进版下单弹窗文案」。点击「＋ 添加日期」可配置合规生效时段。</div>';
+
+    bodyEl.innerHTML =
+      '<div class="cmp-card" style="box-shadow:none;border:1px solid #e5e9ef">' +
+        '<div class="cmp-card-head">' +
+          '<div class="cmp-card-title">' +
+            '<span class="bar"></span>' +
+            '<span>合规配置</span>' +
+            '<span class="cmp-summary" id="opcModalSummary">' + esc(summary) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cmp-card-body"><div class="form" style="padding:2px 0">' +
+          '<div class="form-item" id="opc-plat-row" data-field="opcPlatforms">' +
+            '<label class="label req">平台</label>' +
+            '<div class="ctrl"><div class="cmp-check-wrap">' +
+              OPC_PLATFORMS.map(function (opt) {
+                const checked = draft.platforms.indexOf(opt) >= 0;
+                return '<label class="cmp-check-item"><input type="checkbox" data-opc-plat="' + esc(opt) + '"' + (checked ? ' checked' : '') + '> ' + esc(opt) + '</label>';
+              }).join('') +
+              '<button type="button" class="cmp-check-all" id="opcPlatAll">' + (allPlatSelected ? '清空' : '全选') + '</button>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="form-item" id="opc-time-row">' +
+            '<label class="label">生效时间</label>' +
+            '<div class="ctrl">' +
+              '<div class="cmp-time-list">' + timeRowsHTML + '</div>' +
+              '<div style="margin-top:4px">' +
+                '<button type="button" class="btn sm" id="opcAddBtn" data-opc-add="1"' + (canAddMore ? '' : ' disabled title="周一至周日 7 天均已配置"') + '>＋ 添加日期</button>' +
+                '<span class="hint" style="margin-left:10px">周一至周日每天仅支持配置 1 条时间数据（24 小时制）；未配置或非命中时段自动展示激进文案</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div></div>' +
+      '</div>' +
+      '<div class="cmp-card" id="opcSampleCard" style="box-shadow:none;border:1px solid #e5e9ef;margin-bottom:0">' +
+        '<div class="cmp-card-head">' +
+          '<div class="cmp-card-title">' +
+            '<span class="bar aggressive"></span>' +
+            '<span>下单弹窗文案示例</span>' +
+            '<span class="tag tag-gray">服务端取值 · 只读不可修改</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cmp-card-body">' +
+          '<div class="opc-readonly-grid">' +
+            '<div class="opc-sample-box">' +
+              '<div class="opc-sample-head">' +
+                '<span class="opc-sample-title">合规版下单弹窗文案</span>' +
+                '<span class="tag tag-teal">命中上方合规时段展示</span>' +
+              '</div>' +
+              '<div class="opc-sample-row"><b>VIP 包年（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 365 天自动从支付账户扣款 98 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
+              '<div class="opc-sample-row"><b>VIP 包月（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。每隔 31 天自动从支付账户扣款 48 元进行续费，到期前 5 天通过站内消息/短信/系统通知提醒用户。续费可随时取消，取消后不再自动续费。</div>' +
+            '</div>' +
+            '<div class="opc-sample-box">' +
+              '<div class="opc-sample-head">' +
+                '<span class="opc-sample-title">激进版下单弹窗文案</span>' +
+                '<span class="tag tag-orange">未配置 / 非合规时段自动展示</span>' +
+              '</div>' +
+              '<div class="opc-sample-row"><b>通用自动续订套餐（示例）</b>请阅读《会员协议》与《自动续订协议》，确认开通自动续费。</div>' +
+              '<div class="hint" style="margin-top:2px">※ 以上文案内容由服务端统一维护与下发，本页仅作只读预览，不支持后台编辑修改。</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    bodyEl.onclick = function (e) {
+      if (e.target.id === 'opcPlatAll') {
+        draft.platforms = draft.platforms.length === OPC_PLATFORMS.length ? [] : OPC_PLATFORMS.slice();
+        UI.modal.dirty = true;
+        redraw();
         return;
       }
-      ORDER_POPUP_CMP.times.push({ days: remain, start: '08:00', end: '20:00' });
-      renderPage();
-      return;
-    }
-    const delBtn = e.target.closest('[data-opc-del]');
-    if (delBtn) {
-      ORDER_POPUP_CMP.times.splice(Number(delBtn.dataset.opcDel), 1);
-      renderPage();
-      return;
-    }
-    if (e.target.closest('[data-opc-save]')) {
-      const times = ORDER_POPUP_CMP.times || [];
-      const seen = new Set();
-      for (let i = 0; i < times.length; i++) {
-        if (!times[i].days || !times[i].days.length) {
-          toast('第 ' + (i + 1) + ' 条生效时间请至少选择一天（周一至周日），或删除该行', 'error');
+      const dayBtn = e.target.closest('[data-opc-day]');
+      if (dayBtn && !dayBtn.disabled) {
+        const idx = Number(dayBtn.dataset.opcDay);
+        const day = Number(dayBtn.dataset.day);
+        const arr = draft.times[idx].days;
+        const pos = arr.indexOf(day);
+        if (pos >= 0) {
+          arr.splice(pos, 1);
+        } else {
+          const dup = draft.times.some(function (t, i) { return i !== idx && t.days.indexOf(day) >= 0; });
+          if (dup) { toast('该天已在其他时段中配置，每天只能有一条时间数据', 'error'); return; }
+          arr.push(day);
+          arr.sort(function (a, b) { return a - b; });
+        }
+        UI.modal.dirty = true;
+        redraw();
+        return;
+      }
+      if (e.target.closest('[data-opc-add]')) {
+        const used = new Set();
+        draft.times.forEach(function (t) { (t.days || []).forEach(function (d) { used.add(d); }); });
+        const remain = [1, 2, 3, 4, 5, 6, 7].filter(function (d) { return !used.has(d); });
+        if (!remain.length) { toast('周一至周日 7 天均已配置，每天只能有一条时间数据', 'error'); return; }
+        draft.times.push({ days: remain, start: '08:00', end: '20:00' });
+        UI.modal.dirty = true;
+        redraw();
+        return;
+      }
+      const delBtn = e.target.closest('[data-opc-del]');
+      if (delBtn) {
+        draft.times.splice(Number(delBtn.dataset.opcDel), 1);
+        UI.modal.dirty = true;
+        redraw();
+      }
+    };
+
+    bodyEl.onchange = function (e) {
+      const pChk = e.target.closest('[data-opc-plat]');
+      if (pChk) {
+        const val = pChk.dataset.opcPlat;
+        const pos = draft.platforms.indexOf(val);
+        if (pChk.checked && pos < 0) draft.platforms.push(val);
+        if (!pChk.checked && pos >= 0) draft.platforms.splice(pos, 1);
+        UI.modal.dirty = true;
+        redraw();
+        return;
+      }
+      const tSel = e.target.closest('[data-opc-time]');
+      if (tSel) {
+        const idx = Number(tSel.dataset.opcTime);
+        const bound = tSel.dataset.bound;
+        draft.times[idx][bound] = tSel.value;
+        UI.modal.dirty = true;
+        const sum = $('#opcModalSummary');
+        if (sum) sum.textContent = opcTimeSummary(draft.times);
+      }
+    };
+    renderReviewNotes();
+  }
+
+  openModal({
+    title: existing ? ('编辑下单弹窗合规控制 · ID ' + existing.id) : '添加下单弹窗合规控制',
+    wide: true,
+    ctx: { type: 'opcForm', id: draft.id, dirty: false },
+    body: '<div id="opcModalBody"></div>',
+    footer: '<button type="button" class="btn" data-act="modal-close">取消</button><button type="button" class="btn primary" id="opcSaveBtn">保存配置</button>',
+    onMount: function () {
+      redraw();
+      $('#opcSaveBtn').onclick = function () {
+        if (!draft.platforms.length) { toast('请至少选择一个平台', 'error'); return; }
+        // 校验同一平台不重复出现在多条配置中
+        const conflict = draft.platforms.filter(function (p) {
+          return OPC_STATE.list.some(function (row) {
+            return row.id !== draft.id && (row.platforms || []).indexOf(p) >= 0;
+          });
+        });
+        if (conflict.length) {
+          toast('平台「' + conflict.join('、') + '」已在其他配置中设置，请勿重复配置', 'error');
           return;
         }
-        for (let j = 0; j < times[i].days.length; j++) {
-          const d = times[i].days[j];
-          if (seen.has(d)) {
-            const dn = (CMP_DAYS.find(function (x) { return x.v === d; }) || {}).l || ('周' + d);
-            toast(dn + ' 存在多条时间数据，每天只能配置一条', 'error');
+        const times = draft.times || [];
+        const seen = new Set();
+        for (let i = 0; i < times.length; i++) {
+          if (!times[i].days || !times[i].days.length) {
+            toast('第 ' + (i + 1) + ' 条生效时间请至少选择一天（周一至周日），或删除该行', 'error');
             return;
           }
-          seen.add(d);
+          for (let j = 0; j < times[i].days.length; j++) {
+            const d = times[i].days[j];
+            if (seen.has(d)) {
+              const dn = (CMP_DAYS.find(function (x) { return x.v === d; }) || {}).l || ('周' + d);
+              toast(dn + ' 存在多条时间数据，每天只能配置一条', 'error');
+              return;
+            }
+            seen.add(d);
+          }
         }
-      }
-      toast(times.length
-        ? '下单弹窗合规时段已保存（命中时段展示合规文案，其余时段自动展示激进文案）'
-        : '已保存：当前未配置合规时段，全天自动展示激进文案');
-    }
-  });
-  root.addEventListener('change', function (e) {
-    const tSel = e.target.closest('[data-opc-time]');
-    if (tSel) {
-      const idx = Number(tSel.dataset.opcTime);
-      const bound = tSel.dataset.bound;
-      ORDER_POPUP_CMP.times[idx][bound] = tSel.value;
-      const sum = $('#opcSummary');
-      if (sum) {
-        sum.textContent = ORDER_POPUP_CMP.times.map(function (t) {
-          return cmpFormatDays(t.days) + ' ' + t.start + '-' + t.end;
-        }).join('，');
-      }
+        const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        if (existing) {
+          existing.platforms = draft.platforms.slice();
+          existing.times = JSON.parse(JSON.stringify(times));
+          existing.updatedAt = nowStr;
+          toast('已保存下单弹窗合规控制 · ID ' + existing.id);
+        } else {
+          const nid = opcIdSeed++;
+          OPC_STATE.list.unshift({
+            id: nid,
+            platforms: draft.platforms.slice(),
+            times: JSON.parse(JSON.stringify(times)),
+            updatedAt: nowStr
+          });
+          toast('已新增下单弹窗合规控制 · ID ' + nid);
+        }
+        closeModal(true);
+        renderPage();
+      };
     }
   });
 }
@@ -4552,8 +5390,8 @@ const AB_TEST_STATE = {
       env: 'formal',
       title: '2-7日非会全屏（展示/不展示）',
       adType: '全屏',
-      onlineId: '10669',
-      onlineBottomId: '20101',
+      onlineId: 'NONE',
+      onlineBottomId: '',
       onlineRate: 50,
       status: '进行',
       sensorKey: 'sleep_ad_abtest_key_1',
@@ -4621,13 +5459,19 @@ function abTestPageHTML() {
 
   const tbody = rows.length ? rows.map(function (item) {
     const onlineRate = Number(item.onlineRate || 0);
+    const onlineTag = item.onlineId === 'NONE'
+      ? '<span class="tag tag-orange">不展示 · ' + onlineRate + '%</span>'
+      : '<span class="tag tag-gray">[' + esc(item.onlineId) + '] · ' + onlineRate + '%</span>';
     const onlineCell = '<div class="ab-tag-stack">' +
-      '<span class="tag tag-gray">[' + esc(item.onlineId) + '] · ' + onlineRate + '%</span>' +
-      (item.adType === '全屏' && item.onlineBottomId ? '<span class="ab-tag-sub">底部条：[' + esc(item.onlineBottomId) + ']</span>' : '') +
+      onlineTag +
+      (item.adType === '全屏' && item.onlineId !== 'NONE' && item.onlineBottomId ? '<span class="ab-tag-sub">底部条：[' + esc(item.onlineBottomId) + ']</span>' : '') +
       '</div>';
     const expCell = '<div class="ab-tag-stack">' + item.experiments.map(function (ex, idx) {
-      return '<div><span class="tag tag-teal">实验' + (idx + 1) + '：[' + esc(ex.expId) + '] · ' + Number(ex.rate || 0) + '%</span>' +
-        (item.adType === '全屏' && ex.expBottomId ? ' <span class="ab-tag-sub">底部条：[' + esc(ex.expBottomId) + ']</span>' : '') +
+      const tagHtml = ex.expId === 'NONE'
+        ? '<span class="tag tag-orange">实验' + (idx + 1) + '：不展示 · ' + Number(ex.rate || 0) + '%</span>'
+        : '<span class="tag tag-teal">实验' + (idx + 1) + '：[' + esc(ex.expId) + '] · ' + Number(ex.rate || 0) + '%</span>';
+      return '<div>' + tagHtml +
+        (item.adType === '全屏' && ex.expId !== 'NONE' && ex.expBottomId ? ' <span class="ab-tag-sub">底部条：[' + esc(ex.expBottomId) + ']</span>' : '') +
         '</div>';
     }).join('') + '</div>';
     const statusTag = item.status === '进行'
@@ -4771,9 +5615,12 @@ function openAbTestModal(existing, isCopy) {
     experiments: []
   };
 
-  function adOptionsHTML(type, selectedVal, placeholder) {
+  function adOptionsHTML(type, selectedVal, placeholder, allowNone) {
     const list = AB_AD_LIBRARY[type] || [];
-    return '<option value="">' + esc(placeholder) + '</option>' + list.map(function (x) {
+    const noneOpt = allowNone
+      ? '<option value="NONE"' + (selectedVal === 'NONE' ? ' selected' : '') + '>不展示（空策略 / 不弹出）</option>'
+      : '';
+    return '<option value="">' + esc(placeholder) + '</option>' + noneOpt + list.map(function (x) {
       return '<option value="' + esc(x.id) + '"' + (String(selectedVal) === String(x.id) ? ' selected' : '') + '>' + esc(x.id + ' · ' + x.name) + '</option>';
     }).join('');
   }
@@ -4830,14 +5677,14 @@ function openAbTestModal(existing, isCopy) {
           '<div class="form-item">' +
             '<div class="label req">实验ID</div>' +
             '<div class="ctrl">' +
-              '<select class="sel" data-ab-exp-id="' + idx + '">' + adOptionsHTML(draft.adType, ex.expId, '请选择实验ID') + '</select>' +
+              '<select class="sel" data-ab-exp-id="' + idx + '">' + adOptionsHTML(draft.adType, ex.expId, '请选择实验ID（支持选「不展示」）', true) + '</select>' +
             '</div>' +
           '</div>' +
-          (isFull ? (
+          (isFull && ex.expId !== 'NONE' ? (
             '<div class="form-item">' +
               '<div class="label">底部条实验ID</div>' +
               '<div class="ctrl">' +
-                '<select class="sel" data-ab-exp-bottom="' + idx + '">' + adOptionsHTML('底部条', ex.expBottomId, '请选择底部条实验ID（选填，全屏联动）') + '</select>' +
+                '<select class="sel" data-ab-exp-bottom="' + idx + '">' + adOptionsHTML('底部条', ex.expBottomId, '请选择底部条实验ID（选填，全屏联动）', false) + '</select>' +
               '</div>' +
             '</div>'
           ) : '') +
@@ -4880,14 +5727,14 @@ function openAbTestModal(existing, isCopy) {
         '<div class="form-item" data-field="abOnline">' +
           '<div class="label req">线上ID</div>' +
           '<div class="ctrl">' +
-            '<select class="sel" id="abOnlineId">' + adOptionsHTML(draft.adType, draft.onlineId, '请选择线上ID') + '</select>' +
+            '<select class="sel" id="abOnlineId">' + adOptionsHTML(draft.adType, draft.onlineId, '请选择线上ID（支持选「不展示」）', true) + '</select>' +
           '</div>' +
         '</div>' +
-        (isFull ? (
+        (isFull && draft.onlineId !== 'NONE' ? (
           '<div class="form-item" data-field="abOnlineBottom">' +
             '<div class="label">底部条线上ID</div>' +
             '<div class="ctrl">' +
-              '<select class="sel" id="abOnlineBottomId">' + adOptionsHTML('底部条', draft.onlineBottomId, '请选择底部条线上ID（选填，全屏联动）') + '</select>' +
+              '<select class="sel" id="abOnlineBottomId">' + adOptionsHTML('底部条', draft.onlineBottomId, '请选择底部条线上ID（选填，全屏联动）', false) + '</select>' +
             '</div>' +
           '</div>'
         ) : '') +
@@ -5004,7 +5851,13 @@ function openAbTestModal(existing, isCopy) {
     };
 
     const onlineEl = $('#abOnlineId');
-    if (onlineEl) onlineEl.onchange = function () { draft.onlineId = onlineEl.value; UI.modal.dirty = true; };
+    if (onlineEl) onlineEl.onchange = function () {
+      const prevNone = draft.onlineId === 'NONE';
+      draft.onlineId = onlineEl.value;
+      if (draft.onlineId === 'NONE') draft.onlineBottomId = '';
+      UI.modal.dirty = true;
+      if (draft.adType === '全屏' && (prevNone !== (draft.onlineId === 'NONE'))) renderForm();
+    };
 
     const onlineBottomEl = $('#abOnlineBottomId');
     if (onlineBottomEl) onlineBottomEl.onchange = function () { draft.onlineBottomId = onlineBottomEl.value; UI.modal.dirty = true; };
@@ -5053,8 +5906,12 @@ function openAbTestModal(existing, isCopy) {
 
     $$('[data-ab-exp-id]').forEach(function (sel) {
       sel.onchange = function () {
-        draft.experiments[Number(sel.dataset.abExpId)].expId = sel.value;
+        const idx = Number(sel.dataset.abExpId);
+        const prevNone = draft.experiments[idx].expId === 'NONE';
+        draft.experiments[idx].expId = sel.value;
+        if (sel.value === 'NONE') draft.experiments[idx].expBottomId = '';
         UI.modal.dirty = true;
+        if (draft.adType === '全屏' && (prevNone !== (sel.value === 'NONE'))) renderForm();
       };
     });
 
@@ -5134,12 +5991,12 @@ function openAbTestModal(existing, isCopy) {
             target.title = draft.title.trim();
             target.adType = draft.adType;
             target.onlineId = draft.onlineId;
-            target.onlineBottomId = draft.adType === '全屏' ? draft.onlineBottomId : '';
+            target.onlineBottomId = (draft.adType === '全屏' && draft.onlineId !== 'NONE') ? draft.onlineBottomId : '';
             target.onlineRate = Number(draft.onlineRate) || 0;
             target.status = draft.status;
             target.sensorKey = draft.sensorKey;
             target.experiments = draft.experiments.map(function (ex) {
-              return { expId: ex.expId, expBottomId: draft.adType === '全屏' ? ex.expBottomId : '', rate: Number(ex.rate) };
+              return { expId: ex.expId, expBottomId: (draft.adType === '全屏' && ex.expId !== 'NONE') ? ex.expBottomId : '', rate: Number(ex.rate) };
             });
           }
           toast('已保存 AB 测试配置 · ID ' + draft.id);
@@ -5151,13 +6008,13 @@ function openAbTestModal(existing, isCopy) {
             title: draft.title.trim(),
             adType: draft.adType,
             onlineId: draft.onlineId,
-            onlineBottomId: draft.adType === '全屏' ? draft.onlineBottomId : '',
+            onlineBottomId: (draft.adType === '全屏' && draft.onlineId !== 'NONE') ? draft.onlineBottomId : '',
             onlineRate: Number(draft.onlineRate) || 0,
             status: draft.status,
             sensorKey: draft.sensorKey,
             createdAt: nowStr,
             experiments: draft.experiments.map(function (ex) {
-              return { expId: ex.expId, expBottomId: draft.adType === '全屏' ? ex.expBottomId : '', rate: Number(ex.rate) };
+              return { expId: ex.expId, expBottomId: (draft.adType === '全屏' && ex.expId !== 'NONE') ? ex.expBottomId : '', rate: Number(ex.rate) };
             })
           });
           toast('已新增 AB 测试配置 · ID ' + newId);
@@ -5536,19 +6393,31 @@ const reviewNotes = {
     ['金额与合计', '每行默认带出该单可返金额，可修改但不得超过可返上限；合计实时计算，存在非法金额时不允许提交。'],
     ['提交结果', '按钮置灰防重复提交；成功只提示已进入「手退款审核」，执行状态为未处理。关闭弹窗时若已填写内容会二次确认。']
   ],
-  challengeConfig: [
-    ['固定 H5 链接拼接机制', '所有挑战赛共用同一套已部署 H5 页面，新增配置保存时自动生成唯一 challengeId 与不可猜的 challengeCode 拼接成 URL（原型链接仅作展示）。'],
-    ['上架 / 下架前置拦截', '必须完成「规则编辑/添加配置」与「页面编辑」（头图 + 至少 1 个 SKU + 至少 1 个报名按钮）两项，才可点击上架/下架，否则按钮置灰不可点击。'],
-    ['上架态只读锁定', '当挑战赛处于「已上架」状态时，规则编辑、页面编辑、挽留编辑均支持打开查看，但不可保存；需先下架后才能修改保存。']
+  challengeRuleConfig: [
+    ['规则与页面彻底解耦', '挑战赛规则独立维护（打卡方式支持多选组合、总天数/打卡天数分离、时长要求与激励配置）；打卡页 H5 为固定页面，由后端读取规则动态下发具体任务与时长。'],
+    ['通过 SKU 关联生效', '在「SKU 配置」里为挑战赛 SKU 选择规则 ID 后，全屏弹窗直接拉起支付或 H5 报名页下单均统一走该规则。']
   ],
-  challengeRule: [
-    ['打卡方式联动', '选择「睡眠监测」时出现必填项「时长要求（单位：分钟）」；选择「睡眠报告」时隐藏时长要求，打卡天数代表需产出的睡眠报告份数。'],
-    ['挑战天数与打卡天数', '挑战天数为总窗口天数，打卡天数为规则要求（不得大于挑战天数）。例：挑战 10 天、打卡 5 天、连续=是，即 10 天内连续 5 天打卡即可。'],
-    ['上架态不可保存', '已上架挑战赛打开本弹窗为只读态，保存按钮置灰禁用。']
+  indRuleForm: [
+    ['多选组合打卡方式', '支持勾选「睡眠报告」「睡眠监测」「听音频」单选或自由组合；勾选对应方式时动态显示时长要求。'],
+    ['总天数与打卡天数', '打卡页 H5 固定，无需后台配 URL；后端读取此处规则后自动向打卡页下发任务类型、天数与时长。']
+  ],
+  ruleIncentive: [
+    ['激励关联到规则下的 SKU', '选中「赠送会员」或「全额退款 + 赠送会员」时，自动带出所有已关联到该规则 ID 的挑战赛 SKU，逐个匹配赠送 SKU。']
+  ],
+  skuConfig: [
+    ['SKU 作为挑战赛媒介', '「是否是挑战赛」选「是」后，由原来的写死 21天/36天 改为下拉关联「挑战赛规则 ID」，支持全屏弹窗与 H5 报名页共用。']
+  ],
+  skuForm: [
+    ['关联挑战赛规则 ID', '标记为挑战赛 SKU 时必选一个来自「挑战赛规则配置」的规则 ID，避免两边天数/规则对不上。']
+  ],
+  challengeConfig: [
+    ['纯 H5 营销/支付载体', '本页已与挑战赛规则解耦，仅维护页面素材、SKU 排列与排序、挽留弹窗及 H5 链接；引用的 SKU 自动带出绑定的规则。'],
+    ['上架 / 下架前置拦截', '必须完成「页面编辑」（头图 + 至少 1 个 SKU + 至少 1 个报名按钮）才可点击上架/下架，否则按钮置灰。'],
+    ['上架态只读锁定', '当页面处于「已上架」状态时，页面编辑、挽留编辑均支持打开查看，但不可保存；需先下架后才能修改保存。']
   ],
   challengePage: [
-    ['动态 SKU 与按钮卡片', '「SKU配置+图」与「报名按钮+图」均默认展示 1 个卡片；点击「添加SKU」追加，数量 ≥ 2 时卡片右侧才显示红色删除按钮。'],
-    ['多图详情与按钮背景色', '页面详情支持上传多张图并按顺序纵向拼接；按钮背景色支持取色器点选或输入 6 位 HEX 色值双向匹配。']
+    ['SKU 竖排/横排与上下排序', '支持选择 SKU 排列方式（竖排/横排），2 个及以上 SKU 卡片支持「↑ 上移 / ↓ 下移」调整展示顺序与删除。'],
+    ['多图详情与按钮背景色', '页面详情支持上传多张图按顺序拼接；按钮背景色支持取色器点选或输入 6 位 HEX 色值双向匹配。']
   ],
   challengeRetain: [
     ['双场景独立配置', '顶部切换「取消挽留」（取消支付触发）与「关闭挽留」（退出页面触发），两套配置字段一致、各自独立保存。'],
@@ -5569,10 +6438,14 @@ const reviewNotes = {
     ['保存校验（每天唯一 + 全覆盖 + 禁止重叠）', '原分散的合规版本配置弃用，统一由本页控制。保存时校验：① 同类型内周一至周日不重复；②「合规配置 + 激进配置」完整覆盖 7×24 小时及全部 4 平台；③ 禁止同一时段+同一平台同时命中两套配置。']
   ],
   orderPopupCompliance: [
-    ['仅保留合规时间配置（每天唯一）', '只需配置合规文案生效的星期与 24 小时制时段，不需要配平台/年龄/渠道。周一至周日每天只能有一条时间数据，已被其他时段占用的星期自动置灰不可重复选。'],
-    ['添加日期与自动走激进', '点击「＋ 添加日期」自动填入剩余未配的星期，7 天均已配置时按钮置灰；删除全部时段（0 条）或当前时间未命中时，自动展示激进版下单弹窗文案。'],
+    ['列表形式管理（按平台分条）', '改为列表页管理，支持按平台筛选、编辑、删除及点击「＋ 添加」新增配置；每条记录对应一组平台及其合规生效时段。'],
+    ['添加配置入口', '点击「＋ 添加」打开配置弹窗，可配置平台（IOS、OPPO、华为、鸿蒙、安卓其他）与合规生效时间，并对照查看服务端只读文案示例。']
+  ],
+  opcForm: [
+    ['新增平台维度（防重校验）', '必选平台：IOS、OPPO、华为、鸿蒙、安卓其他（多选）；保存时校验同一平台不可重复出现在多条配置中。'],
+    ['合规时间配置（每天唯一）', '周一至周日每天只能有一条时间数据，已被其他时段占用的星期自动置灰；未配置或非命中时段自动展示激进文案。'],
     ['服务端只读文案示例', '下方「下单弹窗文案示例」仅从服务端取值展示合规/激进两套文案，页面只读、不可编辑修改。'],
-    ['保存生效', '保存时校验每条时段至少选 1 天且任意一天不重复出现；允许 0 条时段直接保存（全天展示激进文案）。']
+    ['保存生效', '保存时校验平台必选且不重复、每条时段至少选 1 天且同一天不重复；允许 0 条时段保存（全天走激进文案）。']
   ],
   obStrategyConfig: [
     ['存量老策略平滑兼容', '现有线上所有老策略的适用目标默认为「不限目标（线上通用版）」，无需迁移或重配，自动作为未配置目标时的线上版继续运行。'],
@@ -5631,6 +6504,10 @@ function reviewContext() {
   if (modal?.type === 'obSubStrategy') return ['obSubStrategy'];
   if (modal?.type === 'obView') return ['obView'];
   if (modal?.type === 'abTestForm') return ['abTestForm'];
+  if (modal?.type === 'indRuleForm') return ['indRuleForm'];
+  if (modal?.type === 'ruleIncentive') return ['ruleIncentive'];
+  if (modal?.type === 'skuForm') return ['skuForm'];
+  if (modal?.type === 'opcForm') return ['opcForm'];
   if (modal?._opts.title === '添加白噪音') return ['featuredAdd'];
   if (modal?._opts.title === '删除混音') return ['mixDelete'];
   if (page === 'content' && UI.chapterId) return ['chapters'];
@@ -5659,14 +6536,19 @@ const reviewAnchors = {
   searchEdit: ['[data-field="word"] .label', '#s-start'],
   orderManualRefund: ['.query-card', '.card-title', '.pagination', '.card-foot-note'],
   manualRefundForm: ['[data-field="uid"] .label', '.section-head', '[data-field="mrOrders"] .hint', '.modal-foot'],
-  challengeConfig: ['#chgTbody [data-act="chg-copy"]', '#chgTbody [data-act="chg-toggle"]', '#chgTbody [data-act="chg-rule"]'],
-  challengeRule: ['[data-field="chgType"] .label', '[data-field="chgCheckDays"] .label', '#chgRuleSave'],
-  challengePage: ['[data-field="pgSkus"] .label', '[data-field="pgColor"] .label'],
+  challengeRuleConfig: ['#chgRuleTbody', '#ruleAddBtn'],
+  indRuleForm: ['[data-field="irModes"] .label', '[data-field="irDays"] .label'],
+  ruleIncentive: ['#ruleIncSave'],
+  skuConfig: ['#skuTbody'],
+  skuForm: ['[data-field="skuIsChg"] .label'],
+  challengeConfig: ['#chgTbody [data-act="chg-copy"]', '#chgTbody [data-act="chg-toggle"]', '#chgTbody [data-act="chg-page"]'],
+  challengePage: ['[data-field="pgSkuLayout"] .label', '[data-field="pgColor"] .label'],
   challengeRetain: ['.chg-retain-tabs', '[data-field="rtSkus"] .label'],
   challengeIncentive: ['[data-field="incType"] .label', '[data-field="incGiftMap"] .label', '#chgIncentiveSave'],
   challengePreview: ['.chg-preview-btns'],
   complianceControl: ['#cmp-time-compliance .label', '[data-cmp-add="compliance"]', '#cmp-dim-compliance .label', '#cmpSaveBtn'],
-  orderPopupCompliance: ['#opc-time-row .label', '#opcAddBtn', '#opcSampleCard .cmp-card-title', '#opcSaveBtn'],
+  orderPopupCompliance: ['#opcTbody', '#opcAddConfigBtn'],
+  opcForm: ['#opc-plat-row .label', '#opc-time-row .label', '#opcSampleCard .cmp-card-title', '#opcSaveBtn'],
   obStrategyConfig: ['#obTbody', '#obAddBtn'],
   obConfig: ['[data-field="ob_platforms"] .label', '#obAddSubBtn'],
   obSubStrategy: ['[data-field="subGoal"] .label', '[data-field="subExp"] .label'],
