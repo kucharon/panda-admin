@@ -2414,7 +2414,7 @@ function challengePageHTML() {
   const slice = all.slice((UI.challenge.page - 1) * pageSize, UI.challenge.page * pageSize);
   return '<div class="page">' +
     '<div class="branch-tip" style="margin:0 0 12px"><b>三层解耦流程：</b>' +
-      '<span>① 先在 <a href="javascript:void(0)" data-jump-nav="challengeRuleConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">挑战赛规则配置</a> 配打卡规则与激励 → ' +
+      '<span>① 先在 <a href="javascript:void(0)" data-jump-nav="challengeRuleConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">挑战赛规则配置</a> 配打卡规则 → ' +
       '② 在 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID → ' +
       '③ 本页仅作为纯 H5 营销/支付载体引用挑战赛 SKU（全屏弹窗亦可直接复用同一 SKU）。</span>' +
     '</div>' +
@@ -2496,26 +2496,23 @@ function challengeRulePageHTML() {
           return '<span class="chg-sku-tag">' + esc(s.id + '_' + s.name) + '</span>';
         }).join('') + '</div>'
       : '<span class="chg-sku-tag empty">暂无关联 SKU</span>';
-    const incType = (r.incentive && r.incentive.incentiveType) || '无激励';
     return '<tr>' +
       '<td class="col-center"><b>#' + r.id + '</b></td>' +
       '<td><div style="font-weight:500;color:#1e293b">' + esc(r.name) + '</div>' +
         '<div class="chg-title-sub">' + ((r.startDate || r.endDate) ? (esc(r.startDate || '不限') + ' ~ ' + esc(r.endDate || '不限')) : '无时间限制') + '</div></td>' +
       '<td>' + modeTags + '</td>' +
       '<td><div class="chg-rule-txt">' + esc(chgRuleSummaryObj(r)) + '</div></td>' +
-      '<td><span class="tag tag-green">' + esc(incType) + '</span></td>' +
       '<td>' + skuHtml + '</td>' +
       '<td><div class="chg-ops">' +
         '<button type="button" class="op-link" data-rule-edit="' + r.id + '">规则编辑</button>' +
-        '<button type="button" class="op-link incentive" data-rule-inc="' + r.id + '">激励编辑</button>' +
         '<button type="button" class="op-link danger" data-rule-del="' + r.id + '">删除</button>' +
       '</div></td>' +
     '</tr>';
-  }).join('') : '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的挑战赛规则</td></tr>';
+  }).join('') : '<tr><td colspan="6" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的挑战赛规则</td></tr>';
 
   return '<div class="page" id="chgRulePage">' +
     '<div class="branch-tip" style="margin:0 0 12px"><b>第 1 步（规则独立）：</b>' +
-      '<span>在此配置挑战赛打卡方式（支持多选组合）、天数、时长要求与激励（打卡页 H5 为固定页面，由后端读取规则动态下发任务与时长）；配好后前往 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID。</span>' +
+      '<span>在此配置挑战赛打卡方式（支持多选组合）、天数与时长要求（打卡页 H5 为固定页面，由后端读取规则动态下发；挑战成功页固定提供「领取会员（按所购 SKU 新建 0 元订单）」与「全额退款」二选一，无需后台配置激励）；配好后前往 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID。</span>' +
     '</div>' +
     '<div class="query-card">' +
       '<div class="q-item"><label>规则ID/名称</label><input type="text" class="inp" id="rule-f-name" placeholder="请输入规则ID或名称" value="' + esc(CHG_RULE_UI.filterName) + '" style="width:190px"></div>' +
@@ -2534,10 +2531,10 @@ function challengeRulePageHTML() {
     '<div class="card">' +
       '<div class="card-head"><div class="card-title"><span class="bar"></span>挑战赛规则列表 <span class="card-sub">共 ' + rows.length + ' 条 · 规则与页面彻底解耦，固定打卡页 H5 由后端按规则动态填充任务与时长</span></div></div>' +
       '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
-        '<col style="width:76px"><col style="width:205px"><col style="width:155px"><col style="width:280px">' +
-        '<col style="width:130px"><col style="width:215px"><col style="width:165px">' +
+        '<col style="width:80px"><col style="width:220px"><col style="width:165px"><col style="width:320px">' +
+        '<col style="width:240px"><col style="width:130px">' +
       '</colgroup>' +
-      '<thead><tr><th class="col-center">规则ID</th><th>规则名称</th><th>打卡方式（多选）</th><th>打卡规则摘要</th><th>激励方式</th><th>已关联 SKU</th><th>操作</th></tr></thead>' +
+      '<thead><tr><th class="col-center">规则ID</th><th>规则名称</th><th>打卡方式（多选）</th><th>打卡规则摘要</th><th>已关联 SKU</th><th>操作</th></tr></thead>' +
       '<tbody id="chgRuleTbody">' + tbody + '</tbody></table></div>' +
     '</div>' +
   '</div>';
@@ -2565,8 +2562,6 @@ function bindChallengeRulePage() {
   if (tb) tb.onclick = function (e) {
     const eb = e.target.closest('[data-rule-edit]');
     if (eb) { openIndependentRuleModal(Number(eb.dataset.ruleEdit)); return; }
-    const ib = e.target.closest('[data-rule-inc]');
-    if (ib) { openRuleIncentiveModal(Number(ib.dataset.ruleInc)); return; }
     const db = e.target.closest('[data-rule-del]');
     if (db) {
       const rid = Number(db.dataset.ruleDel);
@@ -6394,7 +6389,7 @@ const reviewNotes = {
     ['提交结果', '按钮置灰防重复提交；成功只提示已进入「手退款审核」，执行状态为未处理。关闭弹窗时若已填写内容会二次确认。']
   ],
   challengeRuleConfig: [
-    ['规则与页面彻底解耦', '挑战赛规则独立维护（打卡方式支持多选组合、总天数/打卡天数分离、时长要求与激励配置）；打卡页 H5 为固定页面，由后端读取规则动态下发具体任务与时长。'],
+    ['规则与页面彻底解耦', '挑战赛规则独立维护（打卡方式支持多选组合、总天数/打卡天数分离、时长要求）；打卡页 H5 为固定页面，由后端读取规则动态下发。前台挑战成功页固定提供「领取会员（按所购 SKU 新建 0 元订单）」与「全额退款」二选一，后台已移除激励编辑。'],
     ['通过 SKU 关联生效', '在「SKU 配置」里为挑战赛 SKU 选择规则 ID 后，全屏弹窗直接拉起支付或 H5 报名页下单均统一走该规则。']
   ],
   indRuleForm: [
