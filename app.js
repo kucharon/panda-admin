@@ -2083,12 +2083,14 @@ function saveManualRefund() {
    ========================================================= */
 const CHG_H5_BASE = 'https://h5-web-pro.navoinfo.cn/pages/index/index';
 const CHG_CHECKIN_MODES = ['睡眠报告'];
+const CHG_RULE_PLATFORMS = ['IOS', '鸿蒙', '华为', '安卓其他'];
 
 let chgRuleIdSeed = 1004;
 const CHALLENGE_RULES = [
   {
     id: 1001,
     name: '10天连续5天睡眠报告返现规则',
+    platforms: ['IOS', '鸿蒙', '华为', '安卓其他'],
     checkInModes: ['睡眠报告'],
     continuous: '是',
     startDate: '',
@@ -2105,6 +2107,7 @@ const CHALLENGE_RULES = [
   {
     id: 1002,
     name: '21天好眠睡眠报告规则',
+    platforms: ['IOS', '华为', '安卓其他'],
     checkInModes: ['睡眠报告'],
     continuous: '否',
     startDate: '2026-12-01',
@@ -2121,6 +2124,7 @@ const CHALLENGE_RULES = [
   {
     id: 1003,
     name: '新人7天连续5天早睡报告规则',
+    platforms: ['IOS', '鸿蒙', '华为', '安卓其他'],
     checkInModes: ['睡眠报告'],
     continuous: '是',
     startDate: '2026-11-15',
@@ -2508,15 +2512,19 @@ function bindChallengePage() {
 /* =========================================================
    运营配置 · 挑战赛规则配置（与页面解耦，独立维护规则与激励）
    ========================================================= */
-const CHG_RULE_UI = { filterName: '', filterMode: '' };
+const CHG_RULE_UI = { filterName: '', filterPlatform: '', filterMode: '' };
 
 function challengeRulePageHTML() {
   const rows = CHALLENGE_RULES.filter(function (r) {
     if (CHG_RULE_UI.filterName.trim() && r.name.indexOf(CHG_RULE_UI.filterName.trim()) < 0 && String(r.id).indexOf(CHG_RULE_UI.filterName.trim()) < 0) return false;
+    if (CHG_RULE_UI.filterPlatform && (r.platforms || []).indexOf(CHG_RULE_UI.filterPlatform) < 0) return false;
     if (CHG_RULE_UI.filterMode && (r.checkInModes || []).indexOf(CHG_RULE_UI.filterMode) < 0) return false;
     return true;
   });
   const tbody = rows.length ? rows.map(function (r) {
+    const platTags = (r.platforms && r.platforms.length ? r.platforms : CHG_RULE_PLATFORMS).map(function (p) {
+      return '<span class="tag tag-gray" style="margin:0 4px 4px 0">' + esc(p) + '</span>';
+    }).join('');
     const modeTags = (r.checkInModes || []).map(function (m) {
       const cls = m === '睡眠报告' ? 'tag-blue' : (m === '睡眠监测' ? 'tag-teal' : 'tag-orange');
       return '<span class="tag ' + cls + '" style="margin:0 4px 4px 0">' + esc(m) + '</span>';
@@ -2531,6 +2539,7 @@ function challengeRulePageHTML() {
       '<td class="col-center"><b>#' + r.id + '</b></td>' +
       '<td><div style="font-weight:500;color:#1e293b">' + esc(r.name) + '</div>' +
         '<div class="chg-title-sub">' + ((r.startDate || r.endDate) ? (esc(r.startDate || '不限') + ' ~ ' + esc(r.endDate || '不限')) : '无时间限制') + '</div></td>' +
+      '<td>' + platTags + '</td>' +
       '<td>' + modeTags + '</td>' +
       '<td><div class="chg-rule-txt">' + esc(chgRuleSummaryObj(r)) + '</div></td>' +
       '<td>' + skuHtml + '</td>' +
@@ -2539,14 +2548,20 @@ function challengeRulePageHTML() {
         '<button type="button" class="op-link danger" data-rule-del="' + r.id + '">删除</button>' +
       '</div></td>' +
     '</tr>';
-  }).join('') : '<tr><td colspan="6" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的挑战赛规则</td></tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:#98a2b3;padding:36px 0">暂无匹配的挑战赛规则</td></tr>';
 
   return '<div class="page" id="chgRulePage">' +
     '<div class="branch-tip" style="margin:0 0 12px"><b>第 1 步（规则独立）：</b>' +
-      '<span>在此配置挑战赛打卡方式（支持多选组合）、天数与时长要求（打卡页 H5 为固定页面，由后端读取规则动态下发；挑战成功页固定提供「领取会员（按所购 SKU 新建 0 元订单）」与「全额退款」二选一，无需后台配置激励）；配好后前往 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID。</span>' +
+      '<span>在此配置挑战赛生效平台、打卡方式、天数与时间窗（打卡页 H5 为固定页面，由后端读取规则动态下发；挑战成功页固定提供「领取会员（按所购 SKU 新建 0 元订单）」与「全额退款」二选一，无需后台配置激励）；配好后前往 <a href="javascript:void(0)" data-jump-nav="skuConfig" style="color:#0f6b62;font-weight:600;text-decoration:underline">SKU 配置</a> 关联规则 ID。</span>' +
     '</div>' +
     '<div class="query-card">' +
       '<div class="q-item"><label>规则ID/名称</label><input type="text" class="inp" id="rule-f-name" placeholder="请输入规则ID或名称" value="' + esc(CHG_RULE_UI.filterName) + '" style="width:190px"></div>' +
+      '<div class="q-item"><label>平台</label><select class="sel" id="rule-f-platform" style="width:130px">' +
+        '<option value="">全部平台</option>' +
+        CHG_RULE_PLATFORMS.map(function (p) {
+          return '<option value="' + esc(p) + '"' + (CHG_RULE_UI.filterPlatform === p ? ' selected' : '') + '>' + esc(p) + '</option>';
+        }).join('') +
+      '</select></div>' +
       '<div class="q-item"><label>打卡方式</label><select class="sel" id="rule-f-mode" style="width:140px">' +
         '<option value="">全部方式</option>' +
         CHG_CHECKIN_MODES.map(function (m) {
@@ -2562,10 +2577,10 @@ function challengeRulePageHTML() {
     '<div class="card">' +
       '<div class="card-head"><div class="card-title"><span class="bar"></span>挑战赛规则列表 <span class="card-sub">共 ' + rows.length + ' 条 · 规则与页面彻底解耦，固定打卡页 H5 由后端按规则动态填充任务与时长</span></div></div>' +
       '<div class="table-wrap"><table class="grid chg-table"><colgroup>' +
-        '<col style="width:80px"><col style="width:220px"><col style="width:165px"><col style="width:320px">' +
-        '<col style="width:240px"><col style="width:130px">' +
+        '<col style="width:76px"><col style="width:205px"><col style="width:155px"><col style="width:110px"><col style="width:280px">' +
+        '<col style="width:225px"><col style="width:125px">' +
       '</colgroup>' +
-      '<thead><tr><th class="col-center">规则ID</th><th>规则名称</th><th>打卡方式（多选）</th><th>打卡规则摘要</th><th>已关联 SKU</th><th>操作</th></tr></thead>' +
+      '<thead><tr><th class="col-center">规则ID</th><th>规则名称</th><th>平台</th><th>打卡方式</th><th>打卡规则摘要</th><th>已关联 SKU</th><th>操作</th></tr></thead>' +
       '<tbody id="chgRuleTbody">' + tbody + '</tbody></table></div>' +
     '</div>' +
   '</div>';
@@ -2578,12 +2593,14 @@ function bindChallengeRulePage() {
   const sBtn = $('#ruleSearchBtn');
   if (sBtn) sBtn.onclick = function () {
     CHG_RULE_UI.filterName = ($('#rule-f-name') || {}).value || '';
+    CHG_RULE_UI.filterPlatform = ($('#rule-f-platform') || {}).value || '';
     CHG_RULE_UI.filterMode = ($('#rule-f-mode') || {}).value || '';
     renderPage();
   };
   const rBtn = $('#ruleResetBtn');
   if (rBtn) rBtn.onclick = function () {
     CHG_RULE_UI.filterName = '';
+    CHG_RULE_UI.filterPlatform = '';
     CHG_RULE_UI.filterMode = '';
     renderPage();
   };
@@ -2616,6 +2633,7 @@ function openIndependentRuleModal(ruleId) {
   const st = existing ? {
     id: existing.id,
     name: existing.name,
+    platforms: (existing.platforms && existing.platforms.length ? existing.platforms : CHG_RULE_PLATFORMS).slice(),
     checkInModes: (existing.checkInModes || []).slice(),
     continuous: existing.continuous,
     startDate: existing.startDate || '',
@@ -2630,6 +2648,7 @@ function openIndependentRuleModal(ruleId) {
   } : {
     id: null,
     name: '',
+    platforms: CHG_RULE_PLATFORMS.slice(),
     checkInModes: ['睡眠报告'],
     continuous: '是',
     startDate: '',
@@ -2650,6 +2669,15 @@ function openIndependentRuleModal(ruleId) {
     if (!bodyEl) return;
     bodyEl.innerHTML = '<div class="form">' +
       '<div class="form-item" data-field="irName"><label class="label req">规则名称</label><div class="ctrl"><input type="text" class="inp" id="ir-name" value="' + esc(st.name) + '" placeholder="例如：21天好眠睡眠报告规则"></div></div>' +
+      '<div class="form-item" data-field="irPlatforms"><label class="label req">平台</label><div class="ctrl">' +
+        '<div class="cmp-check-wrap">' +
+          CHG_RULE_PLATFORMS.map(function (p) {
+            const chk = st.platforms.indexOf(p) >= 0;
+            return '<label class="cmp-check-item"><input type="checkbox" data-ir-plat="' + esc(p) + '"' + (chk ? ' checked' : '') + '> ' + esc(p) + '</label>';
+          }).join('') +
+        '</div>' +
+        '<div class="hint">可多选，至少勾选 1 个生效平台</div>' +
+      '</div></div>' +
       '<div class="form-item" data-field="irModes"><label class="label req">打卡方式</label><div class="ctrl">' +
         '<div class="cmp-check-wrap">' +
           CHG_CHECKIN_MODES.map(function (m) {
@@ -2703,6 +2731,15 @@ function openIndependentRuleModal(ruleId) {
     '</div>';
 
     $('#ir-name').oninput = function () { st.name = this.value; UI.modal.dirty = true; };
+    $$('[data-ir-plat]').forEach(function (chk) {
+      chk.onchange = function () {
+        const p = chk.dataset.irPlat;
+        const pos = st.platforms.indexOf(p);
+        if (chk.checked && pos < 0) st.platforms.push(p);
+        if (!chk.checked && pos >= 0) st.platforms.splice(pos, 1);
+        UI.modal.dirty = true;
+      };
+    });
     $$('[data-ir-mode]').forEach(function (chk) {
       chk.onchange = function () {
         const m = chk.dataset.irMode;
@@ -2742,6 +2779,7 @@ function openIndependentRuleModal(ruleId) {
       redraw();
       $('#indRuleSave').onclick = function () {
         if (!st.name.trim()) { toast('请输入规则名称', 'error'); return; }
+        if (!st.platforms.length) { toast('请至少选择一个生效平台', 'error'); return; }
         if (!st.checkInModes.length) { toast('请至少选择一种打卡方式', 'error'); return; }
         if (st.checkInModes.indexOf('睡眠监测') >= 0 && !(st.monitorMinutes > 0)) { toast('请输入有效的监测时长要求', 'error'); return; }
         if (st.checkInModes.indexOf('听音频') >= 0 && !(st.audioMinutes > 0)) { toast('请输入有效的每日听音频时长', 'error'); return; }
@@ -2754,6 +2792,7 @@ function openIndependentRuleModal(ruleId) {
         if (existing) {
           Object.assign(existing, {
             name: st.name.trim(),
+            platforms: st.platforms.slice(),
             checkInModes: st.checkInModes.slice(),
             continuous: st.continuous,
             startDate: st.startDate,
@@ -2772,6 +2811,7 @@ function openIndependentRuleModal(ruleId) {
           CHALLENGE_RULES.unshift({
             id: nid,
             name: st.name.trim(),
+            platforms: st.platforms.slice(),
             checkInModes: st.checkInModes.slice(),
             continuous: st.continuous,
             startDate: st.startDate,
